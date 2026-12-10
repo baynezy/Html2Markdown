@@ -22,6 +22,7 @@
     <File Path="LICENSE.txt" />
     <File Path="PULL_REQUEST_TEMPLATE.md" />
     <File Path="README.md" />
+    <File Path="SECURITY.md" />
     <File Path="semver.json" />
     <File Path="stryker-config.json" />
   </Folder>
