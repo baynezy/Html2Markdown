@@ -20,10 +20,11 @@ jobs:
       checkout-ref: ${{ github.base_ref }}
 
   publish-to-nuget:
-    needs: [ get-version,build ]
+    needs: [ get-version, build ]
+    permissions:
+      contents: read
+      id-token: write # Required to pass OIDC token generation to the reusable workflow
     uses: ./.github/workflows/step-publish.yml
-    secrets:
-      nuget-api-key: ${{ secrets.NUGET_API_KEY }}
     with:
       deploy-env: nuget
       deploy-branch: ${{ github.base_ref }}
