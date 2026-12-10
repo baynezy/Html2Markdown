@@ -17,15 +17,14 @@ on:
         description: 'The name of the package to push'
         required: true
         type: string
-    secrets: 
-      nuget-api-key:
-        description: 'API Key for NuGet'
-        required: true
 
 jobs:
   push-package:
     runs-on: ubuntu-latest
     environment: ${{ inputs.deploy-env }}
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Download Package
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v6
@@ -36,8 +35,13 @@ jobs:
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v5
         with:
           dotnet-version: 8.0.x
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841
+        with:
+          user: baynezy
       - name: Push package to NuGet
         env:
-          NUGET_API_KEY: ${{ secrets.nuget-api-key }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
           dotnet nuget push $(find ./src/Html2Markdown/bin/Release/*.nupkg) --api-key $NUGET_API_KEY --source https://api.nuget.org/v3/index.json
