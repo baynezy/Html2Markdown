@@ -13,16 +13,13 @@ on:
         description: 'The version number to use for the build'
         required: true
         type: string
-    secrets:
-      nuget-api-key:
-        required: true
-        description: 'API Key for NuGet.org'
 
 jobs:
   publish-package:
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/step-publish-package.yml
-    secrets:
-      nuget-api-key: ${{ secrets.nuget-api-key }}
     with:
       deploy-env: ${{ inputs.deploy-env }}
       deploy-branch: ${{ inputs.deploy-branch }}
