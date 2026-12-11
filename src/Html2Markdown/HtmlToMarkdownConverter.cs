@@ -7,13 +7,41 @@ internal static class HtmlToMarkdownConverter
 {
     private static readonly HtmlParser Parser = new();
 
-    internal static string Convert(string html, IReadOnlyCollection<IHtmlTagRenderer> tagRenderers, bool convertTables)
+    private static readonly HtmlParser GuardedParser =
+        new(new HtmlParserOptions {OnToken = ParserNestingGuard.OnToken});
+
+    internal static string Convert(string html, IReadOnlyCollection<IHtmlTagRenderer> tagRenderers, bool convertTables,
+        int maxDepth)
     {
-        var document = Parser.ParseDocument(html);
-        var markdown = new MarkdownRenderer(tagRenderers, convertTables).RenderChildren(document.Body, ConversionContext.Default);
+        var document = Parse(html, maxDepth);
+        var markdown = Render(document.Body, new MarkdownRenderer(tagRenderers, convertTables, maxDepth), maxDepth);
 
         return MarkdownFormatting.NormaliseBlockWhitespace(markdown)
             .Trim();
+    }
+
+    private static IDocument Parse(string html, int maxDepth)
+    {
+        if (!ParserNestingGuard.IsRequired(html, maxDepth))
+        {
+            return Parser.ParseDocument(html);
+        }
+
+        ParserNestingGuard.Begin(maxDepth);
+
+        return GuardedParser.ParseDocument(html);
+    }
+
+    private static string Render(IElement body, MarkdownRenderer renderer, int maxDepth)
+    {
+        try
+        {
+            return renderer.RenderChildren(body, ConversionContext.Default);
+        }
+        catch (InsufficientExecutionStackException exception)
+        {
+            throw new HtmlNestingTooDeepException(maxDepth, exception);
+        }
     }
 }
 

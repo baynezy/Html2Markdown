@@ -105,6 +105,30 @@ Tables without a header use an empty synthetic header, and captions are emitted
 after the table. Tables with multiline cell content remain raw HTML because they
 cannot be represented safely as a Markdown table.
 
+### Nesting depth
+
+To protect the host process from running out of stack space, elements may be
+nested at most `ConverterOptions.MaxDepth` levels deep (1000 by default).
+Deeper HTML, or HTML that would exhaust the available stack space, causes
+`Convert` to throw an `HtmlNestingTooDeepException`. Catch it when converting
+untrusted HTML, and raise the limit only if you need to convert unusually deep
+documents. The HTML parser is also protected against input that would otherwise
+overflow its stack, and such input fails the same way:
+
+```csharp
+var options = new ConverterOptions { MaxDepth = 2000 };
+var converter = new Converter(options);
+
+try
+{
+    var markdown = converter.Convert(untrustedHtml);
+}
+catch (HtmlNestingTooDeepException)
+{
+    // Reject the input.
+}
+```
+
 ## Observability
 
 The library emits OpenTelemetry-compatible traces and metrics through the built-in
@@ -114,10 +138,10 @@ only collected when your application subscribes to it.
 Both the `ActivitySource` and the `Meter` are named `Html2Markdown`, which is
 exposed as `Html2Markdown.Observability.ActivityConfig.ServiceName`.
 
-| Signal | Name                     | Details                                                                                       |
-|--------|--------------------------|-----------------------------------------------------------------------------------------------|
-| Trace  | `Render <tag>`           | An activity is started for each HTML element that is rendered, for example `Render strong`.    |
-| Metric | `html.elements.rendered` | Counter of rendered HTML elements, tagged with `tag` (the element's local name, e.g. `p`).     |
+| Signal | Name                     | Details                                                                                     |
+|--------|--------------------------|---------------------------------------------------------------------------------------------|
+| Trace  | `Render <tag>`           | An activity is started for each HTML element that is rendered, for example `Render strong`. |
+| Metric | `html.elements.rendered` | Counter of rendered HTML elements, tagged with `tag` (the element's local name, e.g. `p`).  |
 
 Subscribe with the OpenTelemetry SDK:
 

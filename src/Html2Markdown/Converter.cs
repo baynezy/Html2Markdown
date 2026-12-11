@@ -9,6 +9,7 @@ public class Converter
 {
     private readonly IReadOnlyCollection<IHtmlTagRenderer> _tagRenderers;
     private readonly bool _convertTables;
+    private readonly int _maxDepth;
 
     /// <summary>
     /// Initialises a new instance of the <see cref="Converter"/> class with the default conversion options.
@@ -36,7 +37,10 @@ public class Converter
             throw new ArgumentException("Tag renderer names cannot be empty.", nameof(options));
         }
 
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxDepth, nameof(options));
+
         _convertTables = options.ConvertTables;
+        _maxDepth = options.MaxDepth;
     }
 
 	/// <summary>
@@ -44,6 +48,7 @@ public class Converter
 	/// </summary>
 	/// <param name="path">The path to the file which is being converted</param>
 	/// <returns>A Markdown representation of the passed in HTML</returns>
+	/// <exception cref="HtmlNestingTooDeepException">The HTML is nested more deeply than <see cref="ConverterOptions.MaxDepth"/> allows.</exception>
 	public string ConvertFile(string path)
 	{
 		using var stream = new FileStream(path, FileMode.Open);
@@ -58,11 +63,12 @@ public class Converter
 	/// </summary>
 	/// <param name="html">The HTML string you wish to convert</param>
 	/// <returns>A Markdown representation of the passed in HTML</returns>
+	/// <exception cref="HtmlNestingTooDeepException">The HTML is nested more deeply than <see cref="ConverterOptions.MaxDepth"/> allows.</exception>
 	public string Convert(string html)
 	{
         ArgumentNullException.ThrowIfNull(html);
 
-		return HtmlToMarkdownConverter.Convert(html, _tagRenderers, _convertTables);
+		return HtmlToMarkdownConverter.Convert(html, _tagRenderers, _convertTables, _maxDepth);
 	}
 
     private static string StandardiseWhitespace(string html)

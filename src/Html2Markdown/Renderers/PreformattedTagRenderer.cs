@@ -16,7 +16,7 @@ public sealed class PreformattedTagRenderer : AbstractRenderer, IHtmlTagRenderer
     {
         var content = element.Children.SingleOrDefault(child => child.LocalName == "code") is { } code
             ? RenderCode(code)
-            : element.TextContent.Replace("\t", "    ");
+            : MarkdownFormatting.TextContent(element).Replace("\t", "    ");
 
         return MarkdownFormatting.Block(content);
     }

@@ -5,6 +5,42 @@ namespace Html2Markdown.Test.Renderers;
 
 public class MarkdownFormattingTests
 {
+    [Theory]
+    [InlineData("<pre>plain</pre>", "plain")]
+    [InlineData("<pre>a<b>b<i>c</i></b>d</pre>", "abcd")]
+    [InlineData("<pre>a<!-- comment -->b</pre>", "ab")]
+    [InlineData("<pre></pre>", "")]
+    public void TextContent_WhenCalled_ThenMatchesTheDomTextContent(string html, string expected)
+    {
+        // arrange
+        var element = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html)
+            .QuerySelector("pre")!;
+
+        // act
+        var result = MarkdownFormatting.TextContent(element);
+
+        // assert
+        result.Should()
+            .Be(expected)
+            .And.Be(element.TextContent);
+    }
+
+    [Fact]
+    public void TextContent_WhenTheElementIsDeeplyNested_ThenReturnsTheTextWithoutOverflowingTheStack()
+    {
+        // arrange
+        var html = "<pre>" + string.Concat(System.Linq.Enumerable.Repeat("<span>", 100_000)) + "x";
+        var element = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html)
+            .QuerySelector("pre");
+
+        // act
+        var result = MarkdownFormatting.TextContent(element);
+
+        // assert
+        result.Should()
+            .Be("x");
+    }
+
     [Fact]
     public void Wrap_WhenTheContentIsEmpty_ThenReturnsAnEmptyString()
     {
