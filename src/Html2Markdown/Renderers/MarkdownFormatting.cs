@@ -1,3 +1,5 @@
+using Html2Markdown.Renderers.Utils;
+
 namespace Html2Markdown.Renderers;
 
 internal static class MarkdownFormatting
@@ -21,6 +23,21 @@ internal static class MarkdownFormatting
         var trailing = char.IsWhiteSpace(span[^1]) ? " " : string.Empty;
 
         return $"{leading}{marker}{core}{marker}{trailing}";
+    }
+
+    /// <summary>
+    /// Concatenates the text of all descendant text nodes without recursing, unlike
+    /// <see cref="INode.TextContent"/>, which overflows the stack on deeply nested HTML.
+    /// </summary>
+    internal static string TextContent(INode node)
+    {
+        var builder = StringBuilderPool.Rent();
+        foreach (var text in node.GetDescendants().OfType<IText>())
+        {
+            builder.Append(text.Data);
+        }
+
+        return StringBuilderPool.ReturnAndToString(builder);
     }
 
     internal static string Block(string content) =>

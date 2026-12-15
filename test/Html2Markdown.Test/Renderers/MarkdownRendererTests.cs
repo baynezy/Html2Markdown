@@ -24,7 +24,7 @@ public class MarkdownRendererTests
         string expectedTagName)
     {
         // arrange
-        MarkdownRenderer sut = new([], false);
+        MarkdownRenderer sut = new([], false, ConverterOptions.DefaultMaxDepth);
         var exportedActivities = new List<Activity>();
         using var listener = CreateMessagingActivityListener(exportedActivities);
         using var parentActivity = CreateParentActivity();
@@ -44,7 +44,7 @@ public class MarkdownRendererTests
     public void RenderChildren_WhenCalledWithMultipleElements_ThenShouldRecordRenderTagActivities()
     {
         // arrange
-        MarkdownRenderer sut = new([], false);
+        MarkdownRenderer sut = new([], false, ConverterOptions.DefaultMaxDepth);
         var exportedActivities = new List<Activity>();
         using var listener = CreateMessagingActivityListener(exportedActivities);
         using var parentActivity = CreateParentActivity();
@@ -73,7 +73,7 @@ public class MarkdownRendererTests
     public void RenderChildren_WhenCalledWithMultipleNestedElements_ThenShouldRecordRenderTagActivities()
     {
         // arrange
-        MarkdownRenderer sut = new([], false);
+        MarkdownRenderer sut = new([], false, ConverterOptions.DefaultMaxDepth);
         var exportedActivities = new List<Activity>();
         using var listener = CreateMessagingActivityListener(exportedActivities);
         using var parentActivity = CreateParentActivity();
@@ -97,7 +97,7 @@ public class MarkdownRendererTests
     public void RenderChildren_WhenCalledWithMultipleNestedElements_ThenParentIdShouldMatchTheParentInTheHierarchy()
     {
         // arrange
-        MarkdownRenderer sut = new([], false);
+        MarkdownRenderer sut = new([], false, ConverterOptions.DefaultMaxDepth);
         var exportedActivities = new List<Activity>();
         using var listener = CreateMessagingActivityListener(exportedActivities);
         using var parentActivity = CreateParentActivity();
@@ -129,7 +129,7 @@ public class MarkdownRendererTests
     public void RenderChildren_WhenCalledWithSingleElement_ThenCounterShouldHaveSingleCount(string html)
     {
         // arrange
-        MarkdownRenderer sut = new([], false);
+        MarkdownRenderer sut = new([], false, ConverterOptions.DefaultMaxDepth);
         var document = _parser.ParseDocument(html);
         using var collector = new MetricCollector<int>(ActivityConfig.RenderedElementsCounter);
 
@@ -146,7 +146,7 @@ public class MarkdownRendererTests
     public void RenderChildren_WhenCalledWithMultipleElements_ThenCounterShouldHaveCorrectCount()
     {
         // arrange
-        MarkdownRenderer sut = new([], false);
+        MarkdownRenderer sut = new([], false, ConverterOptions.DefaultMaxDepth);
         const string html = "<p>Hello World</p><strong>Hello World</strong><em>Hello World</em>";
         var document = _parser.ParseDocument(html);
         using var collector = new MetricCollector<int>(ActivityConfig.RenderedElementsCounter);
@@ -164,7 +164,7 @@ public class MarkdownRendererTests
     public void RenderChildren_WhenCalledWithMultipleNestedElements_ThenCounterShouldHaveCorrectCount()
     {
         // arrange
-        MarkdownRenderer sut = new([], false);
+        MarkdownRenderer sut = new([], false, ConverterOptions.DefaultMaxDepth);
         const string html = "<p>Hello <strong>World</strong></p>";
         var document = _parser.ParseDocument(html);
         using var collector = new MetricCollector<int>(ActivityConfig.RenderedElementsCounter);
@@ -182,7 +182,7 @@ public class MarkdownRendererTests
     public void RenderChildren_WhenCalledWithNestedUnknownElements_ThenRendersAllDescendantsWithoutChangingOutput()
     {
         // arrange
-        MarkdownRenderer sut = new([], false);
+        MarkdownRenderer sut = new([], false, ConverterOptions.DefaultMaxDepth);
         const string html = "<article><section>Hello <strong>World</strong></section></article>";
         var document = _parser.ParseDocument(html);
 
@@ -221,14 +221,14 @@ public class MarkdownRendererTests
     [Fact]
     public void MarkdownRenderer_Constructor_WhenCustomTagRenderersIsNull_ThenThrowsArgumentNullException()
     {
-        System.Action action = () => _ = new MarkdownRenderer(null, false);
+        System.Action action = () => _ = new MarkdownRenderer(null, false, ConverterOptions.DefaultMaxDepth);
         action.Should().Throw<System.ArgumentNullException>().WithParameterName("customTagRenderers");
     }
 
     [Fact]
     public void MarkdownRenderer_Constructor_WhenCustomTagRenderersContainsNull_ThenThrowsArgumentNullException()
     {
-        System.Action action = () => _ = new MarkdownRenderer([null], false);
+        System.Action action = () => _ = new MarkdownRenderer([null], false, ConverterOptions.DefaultMaxDepth);
         action.Should().Throw<System.ArgumentNullException>().WithParameterName("renderer");
     }
 
@@ -236,7 +236,7 @@ public class MarkdownRendererTests
     public void RenderChildren_WhenCalled_ThenCounterShouldRecordCorrectTags()
     {
         // arrange
-        MarkdownRenderer sut = new([], false);
+        MarkdownRenderer sut = new([], false, ConverterOptions.DefaultMaxDepth);
         var document = _parser.ParseDocument("<strong>Hello</strong>");
         using var collector = new MetricCollector<int>(ActivityConfig.RenderedElementsCounter);
 
