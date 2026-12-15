@@ -5,10 +5,12 @@ namespace Html2Markdown;
 
 internal static class HtmlToMarkdownConverter
 {
-    private static readonly HtmlParser Parser = new();
+    // AngleSharp silently caps tree depth by default, which would hide over-deep input from the renderer's own
+    // MaxDepth check, so the parser limit is lifted and the renderer enforces the configured depth.
+    private static readonly HtmlParser Parser = new(new HtmlParserOptions {MaximumDepth = int.MaxValue});
 
     private static readonly HtmlParser GuardedParser =
-        new(new HtmlParserOptions {OnToken = ParserNestingGuard.OnToken});
+        new(new HtmlParserOptions {MaximumDepth = int.MaxValue, OnToken = ParserNestingGuard.OnToken});
 
     internal static string Convert(string html, IReadOnlyCollection<IHtmlTagRenderer> tagRenderers, bool convertTables,
         int maxDepth)

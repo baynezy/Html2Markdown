@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Updated the Dependabot PR test workflow to use the non-privileged `pull_request` event on public repositories.
+- `HtmlNestingTooDeepException` is thrown again for deeply nested HTML after AngleSharp 1.11.1 began silently capping parser depth at 512.
 
 ## [8.1.5.39] - 2026-12-15
 
