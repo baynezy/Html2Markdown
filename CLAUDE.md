@@ -45,7 +45,7 @@ This document contains guidelines that GitHub Copilot should follow when assisti
 
 All changes must maintain a mutation score of at least 80% (the break threshold in `stryker-config.json`). This is enforced by the `step-mutation-testing.yml` workflow, so it must be verified locally before opening a Pull Request.
 
-1. Install Stryker `dotnet tool install -g dotnet-stryker --version 4.16.0`.
+1. Install Stryker `dotnet tool install -g dotnet-stryker --version 5.2.0`.
 2. Run mutation testing against the target branch with `dotnet stryker --since:develop` (use the branch the work will be merged into).
 3. If the score is below the break threshold, open the generated report in `StrykerOutput/<timestamp>/reports/mutation-report.html` and review the surviving mutants.
 4. Add or improve unit tests to kill the surviving mutants. Never weaken the thresholds or exclude code to pass the check.
