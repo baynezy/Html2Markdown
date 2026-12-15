@@ -9,7 +9,8 @@ var searchData=
   ['headingtagrenderer_2ecs_6',['HeadingTagRenderer.cs',['../_heading_tag_renderer_8cs.html',1,'']]],
   ['headtagrenderer_2ecs_7',['HeadTagRenderer.cs',['../_head_tag_renderer_8cs.html',1,'']]],
   ['horizontalruletagrenderer_2ecs_8',['HorizontalRuleTagRenderer.cs',['../_horizontal_rule_tag_renderer_8cs.html',1,'']]],
-  ['htmltagrenderers_2ecs_9',['HtmlTagRenderers.cs',['../_html_tag_renderers_8cs.html',1,'']]],
-  ['htmltagrenderingcontext_2ecs_10',['HtmlTagRenderingContext.cs',['../_html_tag_rendering_context_8cs.html',1,'']]],
-  ['htmltomarkdownconverter_2ecs_11',['HtmlToMarkdownConverter.cs',['../_html_to_markdown_converter_8cs.html',1,'']]]
+  ['htmlnestingtoodeepexception_2ecs_9',['HtmlNestingTooDeepException.cs',['../_html_nesting_too_deep_exception_8cs.html',1,'']]],
+  ['htmltagrenderers_2ecs_10',['HtmlTagRenderers.cs',['../_html_tag_renderers_8cs.html',1,'']]],
+  ['htmltagrenderingcontext_2ecs_11',['HtmlTagRenderingContext.cs',['../_html_tag_rendering_context_8cs.html',1,'']]],
+  ['htmltomarkdownconverter_2ecs_12',['HtmlToMarkdownConverter.cs',['../_html_to_markdown_converter_8cs.html',1,'']]]
 ];

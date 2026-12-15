@@ -153,7 +153,22 @@ Tables</h2>
 <div class="line">var converter = <span class="keyword">new</span> <a class="code hl_class" href="class_html2_markdown_1_1_converter.html">Converter</a>(options);</div>
 <div class="line">var markdown = converter.Convert(<span class="stringliteral">&quot;&lt;table&gt;&lt;tr&gt;&lt;th&gt;Name&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Sam&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&quot;</span>);</div>
 </div><!-- fragment --><p>Enabled conversion creates a GitHub-Flavoured Markdown pipe table. It supports headers, <code>align="left"</code>, <code>align="center"</code>, and <code>align="right"</code>, plus <code>rowspan</code> and <code>colspan</code>; spanned positions are represented by empty Markdown cells. Tables without a header use an empty synthetic header, and captions are emitted after the table. Tables with multiline cell content remain raw HTML because they cannot be represented safely as a Markdown table.</p>
-<h1><a class="anchor" id="autotoc_md9"></a>
+<h2><a class="anchor" id="autotoc_md9"></a>
+Nesting depth</h2>
+<p>To protect the host process from running out of stack space, elements may be nested at most <code>ConverterOptions.MaxDepth</code> levels deep (1000 by default). Deeper HTML, or HTML that would exhaust the available stack space, causes <code>Convert</code> to throw an <code>HtmlNestingTooDeepException</code>. Catch it when converting untrusted HTML, and raise the limit only if you need to convert unusually deep documents. The HTML parser is also protected against input that would otherwise overflow its stack, and such input fails the same way:</p>
+<div class="fragment"><div class="line">var options = <span class="keyword">new</span> <a class="code hl_class" href="class_html2_markdown_1_1_converter_options.html">ConverterOptions</a> { MaxDepth = 2000 };</div>
+<div class="line">var converter = <span class="keyword">new</span> <a class="code hl_class" href="class_html2_markdown_1_1_converter.html">Converter</a>(options);</div>
+<div class="line"> </div>
+<div class="line"><span class="keywordflow">try</span></div>
+<div class="line">{</div>
+<div class="line">    var markdown = converter.Convert(untrustedHtml);</div>
+<div class="line">}</div>
+<div class="line"><span class="keywordflow">catch</span> (<a class="code hl_class" href="class_html2_markdown_1_1_html_nesting_too_deep_exception.html">HtmlNestingTooDeepException</a>)</div>
+<div class="line">{</div>
+<div class="line">    <span class="comment">// Reject the input.</span></div>
+<div class="line">}</div>
+<div class="ttc" id="aclass_html2_markdown_1_1_html_nesting_too_deep_exception_html"><div class="ttname"><a href="class_html2_markdown_1_1_html_nesting_too_deep_exception.html">Html2Markdown.HtmlNestingTooDeepException</a></div><div class="ttdoc">The exception that is thrown when the HTML being converted is nested more deeply than the converter a...</div><div class="ttdef"><b>Definition:</b> HtmlNestingTooDeepException.cs:11</div></div>
+</div><!-- fragment --><h1><a class="anchor" id="autotoc_md10"></a>
 Observability</h1>
 <p>The library emits OpenTelemetry-compatible traces and metrics through the built-in .NET diagnostics APIs, so no additional package reference is required. Telemetry is only collected when your application subscribes to it.</p>
 <p>Both the <code>ActivitySource</code> and the <code>Meter</code> are named <code><a class="el" href="namespace_html2_markdown.html">Html2Markdown</a></code>, which is exposed as <code>Html2Markdown.Observability.ActivityConfig.ServiceName</code>.</p>
@@ -173,13 +188,13 @@ Observability</h1>
 <div class="line">    .WithMetrics(metrics =&gt; metrics.AddMeter(ActivityConfig.ServiceName));</div>
 <div class="ttc" id="anamespace_html2_markdown_1_1_observability_html"><div class="ttname"><a href="namespace_html2_markdown_1_1_observability.html">Html2Markdown.Observability</a></div><div class="ttdef"><b>Definition:</b> ActivityConfig.cs:4</div></div>
 </div><!-- fragment --><p>Nested elements produce nested activities, so a rendered document forms a trace tree that mirrors the structure of the source HTML.</p>
-<h1><a class="anchor" id="autotoc_md10"></a>
+<h1><a class="anchor" id="autotoc_md11"></a>
 Try it</h1>
 <p>This library is showcased at <a href="http://html2markdown.bayn.es">http://html2markdown.bayn.es</a>.</p>
-<h1><a class="anchor" id="autotoc_md11"></a>
+<h1><a class="anchor" id="autotoc_md12"></a>
 Contributing</h1>
 <p>For those interested in contributing then <a href="http://bit.ly/html2md-contributing">please read the guidelines</a></p>
-<h1><a class="anchor" id="autotoc_md12"></a>
+<h1><a class="anchor" id="autotoc_md13"></a>
 License</h1>
 <p>This project is licensed under <a href="http://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. </p>
 </div></div><!-- PageDoc -->

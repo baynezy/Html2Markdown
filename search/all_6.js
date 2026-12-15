@@ -20,11 +20,13 @@ var searchData=
   ['horizontalruletagrenderer_2ecs_17',['HorizontalRuleTagRenderer.cs',['../_horizontal_rule_tag_renderer_8cs.html',1,'']]],
   ['html2markdown_18',['Html2Markdown',['../namespace_html2_markdown.html',1,'']]],
   ['html2markdown_19',['HTML2Markdown',['../index.html',1,'']]],
-  ['htmltagrenderers_2ecs_20',['HtmlTagRenderers.cs',['../_html_tag_renderers_8cs.html',1,'']]],
-  ['htmltagrenderingcontext_21',['HtmlTagRenderingContext',['../class_html2_markdown_1_1_html_tag_rendering_context.html',1,'Html2Markdown']]],
-  ['htmltagrenderingcontext_2ecs_22',['HtmlTagRenderingContext.cs',['../_html_tag_rendering_context_8cs.html',1,'']]],
-  ['htmltomarkdownconverter_2ecs_23',['HtmlToMarkdownConverter.cs',['../_html_to_markdown_converter_8cs.html',1,'']]],
-  ['observability_24',['Observability',['../namespace_html2_markdown_1_1_observability.html',1,'Html2Markdown']]],
-  ['renderers_25',['Renderers',['../namespace_html2_markdown_1_1_renderers.html',1,'Html2Markdown']]],
-  ['utils_26',['Utils',['../namespace_html2_markdown_1_1_renderers_1_1_utils.html',1,'Html2Markdown::Renderers']]]
+  ['htmlnestingtoodeepexception_20',['HtmlNestingTooDeepException',['../class_html2_markdown_1_1_html_nesting_too_deep_exception.html',1,'Html2Markdown.HtmlNestingTooDeepException'],['../class_html2_markdown_1_1_html_nesting_too_deep_exception.html#a97f4e267100075d978f638d44352d60c',1,'Html2Markdown.HtmlNestingTooDeepException.HtmlNestingTooDeepException(int maxDepth)'],['../class_html2_markdown_1_1_html_nesting_too_deep_exception.html#a4d50670c554f68c60bef485be4a6eb88',1,'Html2Markdown.HtmlNestingTooDeepException.HtmlNestingTooDeepException(int maxDepth, Exception innerException)']]],
+  ['htmlnestingtoodeepexception_2ecs_21',['HtmlNestingTooDeepException.cs',['../_html_nesting_too_deep_exception_8cs.html',1,'']]],
+  ['htmltagrenderers_2ecs_22',['HtmlTagRenderers.cs',['../_html_tag_renderers_8cs.html',1,'']]],
+  ['htmltagrenderingcontext_23',['HtmlTagRenderingContext',['../class_html2_markdown_1_1_html_tag_rendering_context.html',1,'Html2Markdown']]],
+  ['htmltagrenderingcontext_2ecs_24',['HtmlTagRenderingContext.cs',['../_html_tag_rendering_context_8cs.html',1,'']]],
+  ['htmltomarkdownconverter_2ecs_25',['HtmlToMarkdownConverter.cs',['../_html_to_markdown_converter_8cs.html',1,'']]],
+  ['observability_26',['Observability',['../namespace_html2_markdown_1_1_observability.html',1,'Html2Markdown']]],
+  ['renderers_27',['Renderers',['../namespace_html2_markdown_1_1_renderers.html',1,'Html2Markdown']]],
+  ['utils_28',['Utils',['../namespace_html2_markdown_1_1_renderers_1_1_utils.html',1,'Html2Markdown::Renderers']]]
 ];

@@ -9,5 +9,6 @@ var searchData=
   ['headingtagrenderer_6',['HeadingTagRenderer',['../class_html2_markdown_1_1_renderers_1_1_heading_tag_renderer.html',1,'Html2Markdown::Renderers']]],
   ['headtagrenderer_7',['HeadTagRenderer',['../class_html2_markdown_1_1_renderers_1_1_head_tag_renderer.html',1,'Html2Markdown::Renderers']]],
   ['horizontalruletagrenderer_8',['HorizontalRuleTagRenderer',['../class_html2_markdown_1_1_renderers_1_1_horizontal_rule_tag_renderer.html',1,'Html2Markdown::Renderers']]],
-  ['htmltagrenderingcontext_9',['HtmlTagRenderingContext',['../class_html2_markdown_1_1_html_tag_rendering_context.html',1,'Html2Markdown']]]
+  ['htmlnestingtoodeepexception_9',['HtmlNestingTooDeepException',['../class_html2_markdown_1_1_html_nesting_too_deep_exception.html',1,'Html2Markdown']]],
+  ['htmltagrenderingcontext_10',['HtmlTagRenderingContext',['../class_html2_markdown_1_1_html_tag_rendering_context.html',1,'Html2Markdown']]]
 ];
