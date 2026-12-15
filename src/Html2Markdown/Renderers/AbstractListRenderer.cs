@@ -19,7 +19,7 @@ public abstract class AbstractListRenderer : AbstractRenderer
         {
             return string.Concat(element.Children
                 .Where(child => child.LocalName is "ul" or "ol")
-                .Select(child => RenderList(child, context)));
+                .Select(child => RenderNestedList(child, context)));
         }
 
         var listType = ShouldRenderAsCompatibilityMixedList(element, context, items)
@@ -29,7 +29,7 @@ public abstract class AbstractListRenderer : AbstractRenderer
         StringBuilder builder = new();
         foreach (var item in items)
         {
-            builder.Append(RenderListItem(item, listContext));
+            builder.Append(RenderNestedListItem(item, listContext));
             listContext = listContext.WithOrderedListIndex(listContext.OrderedListIndex + 1);
         }
 
@@ -39,7 +39,7 @@ public abstract class AbstractListRenderer : AbstractRenderer
             ? Environment.NewLine + Environment.NewLine + list
             : MarkdownFormatting.Block(list);
     }
-    
+
     private static bool ShouldRenderAsCompatibilityMixedList(IElement element, HtmlTagRenderingContext context,
         IEnumerable<IElement> items)
     {
@@ -49,7 +49,7 @@ public abstract class AbstractListRenderer : AbstractRenderer
                                         .All(child => string.IsNullOrWhiteSpace(context.Render(child))) &&
                                     item.Children.Any(child => child.LocalName is "ul" or "ol"));
     }
-    
+
     /// <summary>
     /// Renders a list item (li) element to Markdown, handling nested lists and content.
     /// </summary>
@@ -92,7 +92,7 @@ public abstract class AbstractListRenderer : AbstractRenderer
             builder.Append(item);
         }
 
-        foreach (var nested in nestedLists.Select(nestedList => RenderList(nestedList, context)
+        foreach (var nested in nestedLists.Select(nestedList => RenderNestedList(nestedList, context)
                          .TrimEnd('\r', '\n'))
                      .Where(nested => nested.Length != 0))
         {
@@ -104,8 +104,25 @@ public abstract class AbstractListRenderer : AbstractRenderer
             : builder.Append(Environment.NewLine)
                 .ToString();
     }
-    
-    private static string RenderEmptyTopLevelListItemWithNestedList(IElement nestedList, HtmlTagRenderingContext context)
+
+    // Nested lists and list items are rendered directly rather than through the renderer, so each descent must be
+    // counted here to stop deeply nested lists from bypassing the nesting depth limit.
+    private static string RenderNestedList(IElement list, HtmlTagRenderingContext context)
+    {
+        using var nesting = context.EnterNestedElement();
+
+        return RenderList(list, context);
+    }
+
+    private static string RenderNestedListItem(IElement item, HtmlTagRenderingContext context)
+    {
+        using var nesting = context.EnterNestedElement();
+
+        return RenderListItem(item, context);
+    }
+
+    private static string RenderEmptyTopLevelListItemWithNestedList(IElement nestedList,
+        HtmlTagRenderingContext context)
     {
         var items = nestedList.Children.Where(child => child.LocalName == "li")
             .Select(child => MarkdownFormatting.CollapseWhitespace(
