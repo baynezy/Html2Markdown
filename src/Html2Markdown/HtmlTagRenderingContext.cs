@@ -7,13 +7,13 @@ namespace Html2Markdown;
 /// </summary>
 public sealed class HtmlTagRenderingContext
 {
-    private readonly MarkdownRenderer renderer;
-    private readonly ConversionContext context;
+    private readonly MarkdownRenderer _renderer;
+    private readonly ConversionContext _context;
 
     internal HtmlTagRenderingContext(MarkdownRenderer renderer, ConversionContext context)
     {
-        this.renderer = renderer;
-        this.context = context;
+        _renderer = renderer;
+        _context = context;
     }
 
     /// <summary>
@@ -25,7 +25,7 @@ public sealed class HtmlTagRenderingContext
     {
         ArgumentNullException.ThrowIfNull(parent);
 
-        return renderer.RenderChildren(parent, context);
+        return _renderer.RenderChildren(parent, _context);
     }
 
     /// <summary>
@@ -37,26 +37,28 @@ public sealed class HtmlTagRenderingContext
     {
         ArgumentNullException.ThrowIfNull(node);
 
-        return renderer.Render(node, context);
+        return _renderer.Render(node, _context);
     }
 
-    internal bool IsInList => context.IsInList;
+    internal bool IsInList => _context.IsInList;
 
-    internal int ListDepth => context.ListDepth;
+    internal int ListDepth => _context.ListDepth;
 
-    internal string ListType => context.ListType;
+    internal string ListType => _context.ListType;
 
-    internal int OrderedListIndex => context.OrderedListIndex;
+    internal int OrderedListIndex => _context.OrderedListIndex;
 
     internal HtmlTagRenderingContext EnterList(string listType) =>
-        new(renderer, context.EnterList(listType));
+        new(_renderer, _context.EnterList(listType));
 
     internal HtmlTagRenderingContext WithOrderedListIndex(int index) =>
-        new(renderer, context.WithOrderedListIndex(index));
+        new(_renderer, _context.WithOrderedListIndex(index));
+
+    internal MarkdownRenderer.NestingScope EnterNestedElement() => _renderer.EnterNestedElement();
 
     internal string RenderWithDefaultContext(INode node) =>
-        renderer.Render(node, ConversionContext.Default);
+        _renderer.Render(node, ConversionContext.Default);
 
     internal string RenderChildrenWithDefaultContext(INode parent) =>
-        renderer.RenderChildren(parent, ConversionContext.Default);
+        _renderer.RenderChildren(parent, ConversionContext.Default);
 }

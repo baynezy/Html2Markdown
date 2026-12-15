@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Runtime.CompilerServices;
 using Html2Markdown.Observability;
 using Html2Markdown.Renderers.Utils;
 
@@ -12,10 +13,14 @@ internal sealed class MarkdownRenderer
         BuildDefaults(true);
 
     private readonly IReadOnlyDictionary<string, IHtmlTagRenderer> _tagRenderers;
+    private readonly int _maxDepth;
+    private int _depth;
 
-    internal MarkdownRenderer(IEnumerable<IHtmlTagRenderer> customTagRenderers, bool convertTables)
+    internal MarkdownRenderer(IEnumerable<IHtmlTagRenderer> customTagRenderers, bool convertTables, int maxDepth)
     {
         ArgumentNullException.ThrowIfNull(customTagRenderers);
+
+        _maxDepth = maxDepth;
 
         var defaults = convertTables ? DefaultTagRenderersWithTables : DefaultTagRenderers;
         Dictionary<string, IHtmlTagRenderer> overriddenTagRenderers = null;
@@ -35,7 +40,7 @@ internal sealed class MarkdownRenderer
             overriddenTagRenderers[renderer.TagName] = renderer;
         }
 
-        _tagRenderers = overriddenTagRenderers ?? (IReadOnlyDictionary<string, IHtmlTagRenderer>)defaults;
+        _tagRenderers = overriddenTagRenderers ?? (IReadOnlyDictionary<string, IHtmlTagRenderer>) defaults;
     }
 
     private static FrozenDictionary<string, IHtmlTagRenderer> BuildDefaults(bool convertTables)
@@ -73,13 +78,44 @@ internal sealed class MarkdownRenderer
         };
     }
 
+    /// <summary>
+    /// Records that rendering has descended one element deeper, and fails with a catchable exception rather than
+    /// overflowing the stack when the configured maximum depth, or the available stack space, is exhausted.
+    /// Dispose the returned scope when the element has been rendered.
+    /// </summary>
+    internal NestingScope EnterNestedElement()
+    {
+        if (_depth >= _maxDepth)
+        {
+            throw new HtmlNestingTooDeepException(_maxDepth);
+        }
+
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+        _depth++;
+
+        return new NestingScope(this);
+    }
+
     private string RenderElement(IElement element, ConversionContext context)
     {
+        using var nesting = EnterNestedElement();
         ActivityConfig.RenderedElementsCounter.Add(1, new KeyValuePair<string, object>("tag", element.LocalName));
         using var activity = ActivityConfig.ActivitySource.StartActivity($"Render {element.LocalName}");
-        
+
         return _tagRenderers.TryGetValue(element.LocalName, out var renderer)
             ? renderer.Render(element, new HtmlTagRenderingContext(this, context))
             : RenderChildren(element, context);
+    }
+
+    internal readonly ref struct NestingScope
+    {
+        private readonly MarkdownRenderer _renderer;
+
+        internal NestingScope(MarkdownRenderer renderer)
+        {
+            _renderer = renderer;
+        }
+
+        public void Dispose() => _renderer._depth--;
     }
 }

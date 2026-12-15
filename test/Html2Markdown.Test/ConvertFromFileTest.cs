@@ -2,61 +2,62 @@ using System.IO;
 
 namespace Html2Markdown.Test;
 
-public class ConvertFromFileTest {
-	private readonly string _testPath = TestPath();
+public class ConvertFromFileTest
+{
+    private readonly string _testPath = TestPath();
 
-	[Fact]
-	public Task ConvertFile_WhenReadingInHtmlFile_ThenConvertToMarkdown()
-	{
-		var sourcePath = _testPath + "TestHtml.txt";
+    [Fact]
+    public Task ConvertFile_WhenReadingInHtmlFile_ThenConvertToMarkdown()
+    {
+        var sourcePath = Path.Combine(_testPath, "TestHtml.txt");
 
-		return CheckFileConversion(sourcePath);
-	}
+        return CheckFileConversion(sourcePath);
+    }
 
-	[Fact]
-	public Task ConvertFile_WhenFileHasMixedLineEndings_ThenStandardiseThemBeforeConverting()
-	{
-		var sourcePath = _testPath + "TestHtmlMixedLineEndings.txt";
+    [Fact]
+    public Task ConvertFile_WhenFileHasMixedLineEndings_ThenStandardiseThemBeforeConverting()
+    {
+        var sourcePath = Path.Combine(_testPath, "TestHtmlMixedLineEndings.txt");
 
-		return CheckFileConversion(sourcePath);
-	}
+        return CheckFileConversion(sourcePath);
+    }
 
-	[Fact]
-	public void ConvertFile_WhenFileEndsWithCarriageReturn_ThenStandardisesAndConvertsSuccessfully()
-	{
-		var tempPath = Path.GetTempFileName();
-		try
-		{
-			File.WriteAllText(tempPath, "<strong>Hello</strong>\r");
+    [Fact]
+    public void ConvertFile_WhenFileEndsWithCarriageReturn_ThenStandardisesAndConvertsSuccessfully()
+    {
+        var tempPath = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(tempPath, "<strong>Hello</strong>\r");
 
-			var converter = new Converter();
-			var result = converter.ConvertFile(tempPath);
+            var converter = new Converter();
+            var result = converter.ConvertFile(tempPath);
 
-			result.Should().Be("**Hello**");
-		}
-		finally
-		{
-			if (File.Exists(tempPath))
-			{
-				File.Delete(tempPath);
-			}
-		}
-	}
+            result.Should()
+                .Be("**Hello**");
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
+            }
+        }
+    }
 
-	private static string TestPath()
-	{
-		const string route = @"..\..\..\Files\";
-		var environmentPath = System.Environment.GetEnvironmentVariable("TestPath");
+    private static string TestPath()
+    {
+        var environmentPath = System.Environment.GetEnvironmentVariable("TestPath");
 
-		return environmentPath ?? route;
-	}
+        return environmentPath ?? Path.Combine("..", "..", "..", "Files");
+    }
 
-	private static Task CheckFileConversion(string path)
-	{
-		var converter = new Converter();
+    private static Task CheckFileConversion(string path)
+    {
+        var converter = new Converter();
 
-		var result = converter.ConvertFile(path);
+        var result = converter.ConvertFile(path);
 
-		return Verifier.Verify(result);
-	}
+        return Verifier.Verify(result);
+    }
 }
