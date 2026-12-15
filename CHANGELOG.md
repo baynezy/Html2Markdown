@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Upgraded Stryker.NET to 5.2.0 for mutation testing (#896).
+
 ## [8.1.4.36] - 2026-12-10
 
 ## [8.1.3.34] - 2026-12-10
