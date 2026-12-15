@@ -1,11 +1,14 @@
 name: Test Dependabot PRs
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize]
     branches:
       - develop
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   get-version:

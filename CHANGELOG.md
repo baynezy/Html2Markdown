@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Upgraded Stryker.NET to 5.2.0 for mutation testing (#896).
 
+### Fixed
+
+- Updated the Dependabot PR test workflow to use the non-privileged `pull_request` event on public repositories.
+
 ## [8.1.5.39] - 2026-12-15
 
 ### Added
