@@ -12,7 +12,7 @@ public abstract class AbstractRenderer
     /// <returns>The rendered Markdown string.</returns>
     protected static string RenderCode(IElement element)
     {
-        var code = element.TextContent;
+        var code = MarkdownFormatting.TextContent(element);
         if (!code.Contains('\n') && !code.Contains('\r'))
         {
             return $"`{code}`";

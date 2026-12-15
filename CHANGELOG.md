@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.1.5.39] - 2026-12-15
+
+### Added
+
+- `ConverterOptions.MaxDepth` (default 1000) to limit how deeply nested HTML elements may be, and
+  `HtmlNestingTooDeepException`, which is thrown when the limit is exceeded (GHSA-98hj-hxm2-gpx6)
+
+### Security
+
+- Fixed an uncatchable stack overflow that crashed the host process when converting deeply nested HTML, including
+  nesting inside lists, `<pre>`, and `<code>`, and directly adjacent `<pre>` or `<listing>` tags that crashed the HTML
+  parser. Nesting beyond `ConverterOptions.MaxDepth`, or beyond the available stack space, now throws a catchable
+  `HtmlNestingTooDeepException` (GHSA-98hj-hxm2-gpx6). Thanks to Zachariah Mithani (@zachariah-mithani, AploSec) for
+  reporting.
+
 ## [8.1.4.36] - 2026-12-10
 
 ## [8.1.3.34] - 2026-12-10
@@ -23,17 +38,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Added targeted unit tests to kill surviving mutants in Stryker mutation testing, covering `ConversionContext` state logic, `ActivityConfig` observability metadata, trailing carriage return line ending standardisation, multiple custom tag renderers, and edge cases in list and blockquote rendering. (#820)
+- Added targeted unit tests to kill surviving mutants in Stryker mutation testing, covering `ConversionContext` state
+  logic, `ActivityConfig` observability metadata, trailing carriage return line ending standardisation, multiple custom
+  tag renderers, and edge cases in list and blockquote rendering. (#820)
 
 ### Changed
 
-- Pre-sized `MarkdownFormatting.NormaliseBlockWhitespace` using the input length after its no-newline fast path to reduce resizing overhead when normalising large Markdown documents (#817)
-- Pooled `StringBuilder` instances in `MarkdownRenderer.RenderChildren` to reduce short-lived allocations when rendering deeply nested HTML trees (#810)
-- Optimised `MarkdownFormatting.CollapseWhitespace` to collapse whitespace without `string.Split`, reducing heap allocations on a hot rendering path (#818)
-- Optimised `Converter.StandardiseWhitespace` to normalise line endings in a single pass instead of three sequential `string.Replace` calls, reducing allocations when converting large HTML files (#808)
-- Removed the LINQ `Where` filter from `MarkdownFormatting.NormaliseBlockWhitespace` to avoid allocating an enumerable and enumerator on every conversion (#809)
+- Pre-sized `MarkdownFormatting.NormaliseBlockWhitespace` using the input length after its no-newline fast path to
+  reduce resizing overhead when normalising large Markdown documents (#817)
+- Pooled `StringBuilder` instances in `MarkdownRenderer.RenderChildren` to reduce short-lived allocations when rendering
+  deeply nested HTML trees (#810)
+- Optimised `MarkdownFormatting.CollapseWhitespace` to collapse whitespace without `string.Split`, reducing heap
+  allocations on a hot rendering path (#818)
+- Optimised `Converter.StandardiseWhitespace` to normalise line endings in a single pass instead of three sequential
+  `string.Replace` calls, reducing allocations when converting large HTML files (#808)
+- Removed the LINQ `Where` filter from `MarkdownFormatting.NormaliseBlockWhitespace` to avoid allocating an enumerable
+  and enumerator on every conversion (#809)
 - Removed LINQ from `MarkdownFormatting.Wrap` to reduce allocations when rendering inline formatting (#806)
-- Reuse a shared `HtmlParser` instance and pre-build the default tag renderer lookups to reduce allocations and CPU overhead when converting many documents (#807)
+- Reuse a shared `HtmlParser` instance and pre-build the default tag renderer lookups to reduce allocations and CPU
+  overhead when converting many documents (#807)
 - To slnx format (#821)
 
 ## [8.0.0.21] - 2026-09-04
@@ -42,7 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added optional GitHub-Flavoured Markdown table conversion with alignment and span support (#612)
 - OTEL support (#72)
-- A GitHub release is now created automatically when a release or hotfix is merged to `master`, using the changelog entries as the release notes (#786)
+- A GitHub release is now created automatically when a release or hotfix is merged to `master`, using the changelog
+  entries as the release notes (#786)
 - Support for .NET 9 and .NET 10 (#789)
 
 ### Changed
@@ -54,8 +78,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Replaced the legacy workflow git email address with `baynezy@gmail.com` in GitHub Actions workflows (#692)
-- Updated the release tagging workflow to explicitly authenticate tag pushes with the repository automation token so tags can still be created when the tagged commit includes workflow changes (#742)
-- Reverted the release tagging workflow to use the built-in `GITHUB_TOKEN` instead of the `CREATE_PR_TOKEN` automation token, which was being rejected with a 403 permission error when pushing release tags
+- Updated the release tagging workflow to explicitly authenticate tag pushes with the repository automation token so
+  tags can still be created when the tagged commit includes workflow changes (#742)
+- Reverted the release tagging workflow to use the built-in `GITHUB_TOKEN` instead of the `CREATE_PR_TOKEN` automation
+  token, which was being rejected with a 403 permission error when pushing release tags
 
 ## [7.1.2.20] - 2025-12-26
 
@@ -116,7 +142,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Reverted doxygen publishing action back to original as they have taken
-  [my contribution](https://github.com/DenverCoder1/doxygen-github-pages-action/pull/30) and 
+  [my contribution](https://github.com/DenverCoder1/doxygen-github-pages-action/pull/30) and
   [implemented it](https://github.com/DenverCoder1/doxygen-github-pages-action/releases/tag/v2.0.0) in the main repo.
 - Dropped support for .Net 7
 
@@ -152,7 +178,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added missing XML docs for classes and methods
 - Pushing beta packages to NuGet from `develop` branch
-- Added README to NuGet package 
+- Added README to NuGet package
 - Reinstate document publishing on successful merge to `master`
 
 ## [6.2.1.4] - 2024-05-07
@@ -589,7 +615,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.0.1] - 2013-07-04
 
-[unreleased]: https://github.com/baynezy/Html2Markdown/compare/8.1.4.36...HEAD
+[unreleased]: https://github.com/baynezy/Html2Markdown/compare/8.1.5.39...HEAD
+[8.1.5.39]: https://github.com/baynezy/Html2Markdown/compare/8.1.4.36...8.1.5.39
 [8.1.4.36]: https://github.com/baynezy/Html2Markdown/compare/8.1.3.34...8.1.4.36
 [8.1.3.34]: https://github.com/baynezy/Html2Markdown/compare/8.1.2.24...8.1.3.34
 [8.1.2.24]: https://github.com/baynezy/Html2Markdown/compare/8.1.1.23...8.1.2.24
