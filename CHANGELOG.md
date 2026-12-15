@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.1.5.39] - 2026-12-15
+
 ### Added
 
 - `ConverterOptions.MaxDepth` (default 1000) to limit how deeply nested HTML elements may be, and
@@ -613,7 +615,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.0.1] - 2013-07-04
 
-[unreleased]: https://github.com/baynezy/Html2Markdown/compare/8.1.4.36...HEAD
+[unreleased]: https://github.com/baynezy/Html2Markdown/compare/8.1.5.39...HEAD
+[8.1.5.39]: https://github.com/baynezy/Html2Markdown/compare/8.1.4.36...8.1.5.39
 [8.1.4.36]: https://github.com/baynezy/Html2Markdown/compare/8.1.3.34...8.1.4.36
 [8.1.3.34]: https://github.com/baynezy/Html2Markdown/compare/8.1.2.24...8.1.3.34
 [8.1.2.24]: https://github.com/baynezy/Html2Markdown/compare/8.1.1.23...8.1.2.24
