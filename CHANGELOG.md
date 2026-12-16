@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Added .NET 11 support and dropped .NET 8 support; test projects and workflows now use .NET 11 (#907).
+
 ## [8.1.6.25] - 2026-12-16
 
 ### Changed
