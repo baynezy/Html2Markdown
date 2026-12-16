@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.1.6.25] - 2026-12-16
+
+### Changed
+
+- Upgraded Stryker.NET to 5.2.0 for mutation testing (#896).
+
+### Fixed
+
+- Updated the Dependabot PR test workflow to use the non-privileged `pull_request` event on public repositories.
+- `HtmlNestingTooDeepException` is thrown again for deeply nested HTML after AngleSharp 1.11.1 began silently capping parser depth at 512.
+
 ## [8.1.5.39] - 2026-12-15
 
 ### Added
@@ -615,7 +626,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.0.1] - 2013-07-04
 
-[unreleased]: https://github.com/baynezy/Html2Markdown/compare/8.1.5.39...HEAD
+[unreleased]: https://github.com/baynezy/Html2Markdown/compare/8.1.6.25...HEAD
+[8.1.6.25]: https://github.com/baynezy/Html2Markdown/compare/8.1.5.39...8.1.6.25
 [8.1.5.39]: https://github.com/baynezy/Html2Markdown/compare/8.1.4.36...8.1.5.39
 [8.1.4.36]: https://github.com/baynezy/Html2Markdown/compare/8.1.3.34...8.1.4.36
 [8.1.3.34]: https://github.com/baynezy/Html2Markdown/compare/8.1.2.24...8.1.3.34

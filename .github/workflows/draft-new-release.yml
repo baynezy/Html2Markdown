@@ -26,7 +26,7 @@ jobs:
         run: git checkout -b release/${{ github.event.inputs.major_version }}.${{ github.event.inputs.minor_version }}.${{ github.event.inputs.patch_version }}.${{ github.run_number }}
         
       - name: Update Version Number
-        uses: Afterlife-Guide/SemVer.Action@0a17a4a39cd84888229ff99b490e832edb4432c9 # 1.3.11.28
+        uses: Afterlife-Guide/SemVer.Action@c6529378a525c8e9ef5d97665cb49122a20c276e # 1.3.12.29
         with:
           path: semver.json
           major-version: ${{ github.event.inputs.major_version }}
@@ -36,7 +36,7 @@ jobs:
 
       - name: Update changelog
         id: changelog
-        uses: baynezy/ChangeLogger.Action@a2e1ff9fe5789c7def3cc48db302e192d2896442 # 1.2.6.12
+        uses: baynezy/ChangeLogger.Action@782ea8df5f0669e910de097106a6037147511d2d # 1.2.7.13
         with:
           tag: ${{ github.event.inputs.major_version }}.${{ github.event.inputs.minor_version }}.${{ github.event.inputs.patch_version }}.${{ github.run_number }}
 

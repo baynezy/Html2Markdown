@@ -22,32 +22,32 @@ jobs:
       with:
         ref: ${{ inputs.checkout-ref }}
     - name: Setup .NET Core
-      uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v5
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v5
       with:
         dotnet-version: 10.0.x
     - name: Restore
-      uses: cake-build/cake-action@d218f1133bb74a1df0b08c89cfd8fc100c09e1a0 # v3
+      uses: cake-build/cake-action@f76b70bb73991d6556ec0773b057e6c28772c41b # v4.0.0
       with:
         target: Restore
     - name: Build
-      uses: cake-build/cake-action@d218f1133bb74a1df0b08c89cfd8fc100c09e1a0 # v3
+      uses: cake-build/cake-action@f76b70bb73991d6556ec0773b057e6c28772c41b # v4.0.0
       with:
         target: Build
         arguments: |
           versionNumber: ${{inputs.version}}
     - name: Run tests
-      uses: cake-build/cake-action@d218f1133bb74a1df0b08c89cfd8fc100c09e1a0 # v3
+      uses: cake-build/cake-action@f76b70bb73991d6556ec0773b057e6c28772c41b # v4.0.0
       env: 
         TestPath: /home/runner/work/Html2Markdown/Html2Markdown/test/Html2Markdown.Test/Files/
       with:
         target: Test
     - name: Publish Unit Test Results
       if: ${{ github.actor != 'dependabot[bot]' }}
-      uses: EnricoMi/publish-unit-test-result-action/linux@7622c5bf3d112a72ab4fa3951c2aa5723d8ab92d # v2
+      uses: EnricoMi/publish-unit-test-result-action/linux@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2
       with:
         files: "**/TestResults/*.xml"
     - name: Build NuGet Package
-      uses: cake-build/cake-action@d218f1133bb74a1df0b08c89cfd8fc100c09e1a0 # v3
+      uses: cake-build/cake-action@f76b70bb73991d6556ec0773b057e6c28772c41b # v4.0.0
       with:
         target: Pack
         arguments: |
