@@ -1,4 +1,7 @@
 using System;
+using System.Diagnostics;
+using System.Linq;
+using AngleSharp.Dom;
 
 namespace Html2Markdown.Test.Renderers;
 
@@ -105,5 +108,133 @@ public class ListRendererTests
         // assert
         markdown.Should()
             .Be($"*   One{Environment.NewLine}*   Two");
+    }
+
+    [Fact]
+    public void Convert_WhenOrderedListItemHasAnEmptyParagraphAndANestedList_ThenRendersWithCompatibilityMixedListFormatting()
+    {
+        // arrange
+        Converter converter = new();
+
+        // act
+        var markdown = converter.Convert("<ol><li><p></p><ol><li>One</li></ol></li><li>Two</li></ol>");
+
+        // assert
+        markdown.Should()
+            .Be($"*   1.  One{Environment.NewLine}*   Two");
+    }
+
+    [Fact]
+    public void Convert_WhenOrderedListWithinAListHasAnItemContainingOnlyANestedList_ThenKeepsOrderedListFormatting()
+    {
+        // arrange
+        Converter converter = new();
+
+        // act
+        var markdown = converter.Convert("<ul><li>A<ol><li><ol><li>B</li></ol></li><li>C</li></ol></li></ul>");
+
+        // assert
+        markdown.Should()
+            .Contain("2.  C");
+    }
+
+    [Fact]
+    public void Convert_WhenAListItemIsWithinATableInALaterOrderedListItem_ThenItUsesThatItemsNumber()
+    {
+        // arrange
+        ConverterOptions options = new() {ConvertTables = true};
+        Converter converter = new(options);
+
+        // act
+        var markdown = converter.Convert("<ol><li>A</li><li><table><tr><td><li>X</li></td></tr></table></li></ol>");
+
+        // assert
+        markdown.Should()
+            .Contain("| 2. X |");
+    }
+
+    [Fact]
+    public void Convert_WhenOrderedListItemHasAnImageAndANestedList_ThenKeepsOrderedListFormatting()
+    {
+        // arrange
+        Converter converter = new();
+
+        // act
+        var markdown = converter.Convert("<ol><li><img src=\"a.png\"><ol><li>One</li></ol></li></ol>");
+
+        // assert
+        markdown.Should()
+            .StartWith("1.  ![](a.png)");
+    }
+
+    [Fact]
+    public void Convert_WhenCompatibilityMixedListItemHasAValue_ThenIgnoresTheValue()
+    {
+        // arrange
+        Converter converter = new();
+
+        // act
+        var markdown = converter.Convert("<ol><li><ol><li>One</li></ol></li><li value=\"5\">Two</li></ol>");
+
+        // assert
+        markdown.Should()
+            .Be($"*   1.  One{Environment.NewLine}*   Two");
+    }
+
+    [Fact]
+    public void Convert_WhenOrderedListsAreNestedInsideInlineElements_ThenEachElementIsRenderedOnce()
+    {
+        // arrange
+        const int levels = 50;
+        CountingTagRenderer renderer = new();
+        ConverterOptions options = new();
+        options.TagRenderers.Add(renderer);
+        Converter converter = new(options);
+
+        // act
+        converter.Convert(NestOrderedListsInsideInlineElements(levels));
+
+        // assert
+        renderer.Count.Should()
+            .Be(levels);
+    }
+
+    [Fact]
+    public void Convert_WhenOrderedListsAreDeeplyNestedInsideInlineElements_ThenConvertsWithinTimeLimit()
+    {
+        // arrange
+        Converter converter = new();
+        var html = NestOrderedListsInsideInlineElements(MaximumInlineNestedListLevels);
+        var stopwatch = Stopwatch.StartNew();
+
+        // act
+        var markdown = converter.Convert(html);
+        stopwatch.Stop();
+
+        // assert
+        markdown.Should()
+            .Contain("x");
+        stopwatch.Elapsed.Should()
+            .BeLessThan(TimeSpan.FromSeconds(2));
+    }
+
+    // Close to the deepest nesting of this shape that the default options accept, as the parser caps its depth at 512.
+    private const int MaximumInlineNestedListLevels = 160;
+
+    private static string NestOrderedListsInsideInlineElements(int levels) =>
+        string.Concat(Enumerable.Repeat("<ol><li><b>", levels)) + "x";
+
+    private sealed class CountingTagRenderer : IHtmlTagRenderer
+    {
+        public int Count { get; private set; }
+
+        public string TagName => "b";
+
+        public string Render(IElement element, HtmlTagRenderingContext context)
+        {
+            Count++;
+
+            return context.RenderChildren(element);
+        }
     }
 }

@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added .NET 11 support and dropped .NET 8 support; test projects and workflows now use .NET 11 (#907).
 
+### Fixed
+
+- Rows of nested tables are no longer treated as rows of the outer table when `ConvertTables` is enabled. Previously this could change the outer table's header and columns, and made deeply nested tables take exponential time to convert (#910).
+- Deeply nested ordered lists inside other elements no longer take quadratic time to convert, because each list item's content is now rendered once (#910).
+
 ## [8.1.6.25] - 2026-12-16
 
 ### Changed
