@@ -13,8 +13,7 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
     /// <inheritdoc/>
     public string Render(IElement element, HtmlTagRenderingContext context)
     {
-        var rows = element.QuerySelectorAll("tr")
-            .ToList();
+        var rows = GetOwnRows(element);
         return rows.Count switch
         {
             0 => RenderCaption(element, context),
@@ -24,7 +23,7 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
 
     private static string RenderRows(IElement element, HtmlTagRenderingContext context, List<IElement> rows)
     {
-        var header = FindHeader(element, rows);
+        var header = FindHeader(rows);
         var renderedRows = Enumerable.Range(0, rows.Count + GetSyntheticHeaderRowCount(header))
             .Select(_ => new List<string>())
             .ToList();
@@ -101,11 +100,9 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
         int rowIndex,
         bool collectAlignments)
     {
-        var columnIndex = 0;
-
         foreach (var cell in cells)
         {
-            columnIndex = FindAvailableColumnIndex(rows[rowIndex]);
+            var columnIndex = FindAvailableColumnIndex(rows[rowIndex]);
 
             SetCell(rows, rowIndex, columnIndex, cell.Content);
             if (collectAlignments)
@@ -158,9 +155,6 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
             : 1;
     }
 
-    private static string GetCell(IReadOnlyList<List<string>> rows, int rowIndex, int columnIndex) =>
-        rowIndex < rows.Count && columnIndex < rows[rowIndex].Count ? rows[rowIndex][columnIndex] : null;
-
     private static void SetCell(List<List<string>> rows, int rowIndex, int columnIndex, string content)
     {
         EnsureRow(rows, rowIndex);
@@ -190,8 +184,18 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
         }
     }
 
-    private static IElement FindHeader(IElement table, IReadOnlyCollection<IElement> rows)
-        => table.QuerySelectorAll("thead > tr")
+    // Only the table's own rows are considered: rows of nested tables belong to the cell that contains them, and
+    // searching the whole subtree would make each level of nesting process every row below it. The parser always
+    // places rows within a row group, so rows are never direct children of the table.
+    private static List<IElement> GetOwnRows(IElement table) =>
+        table.Children
+            .Where(child => child.LocalName is "thead" or "tbody" or "tfoot")
+            .SelectMany(group => group.Children)
+            .Where(row => row.LocalName == "tr")
+            .ToList();
+
+    private static IElement FindHeader(IReadOnlyCollection<IElement> rows)
+        => rows.Where(row => row.ParentElement.LocalName == "thead")
             .Concat(rows.Where(row => row.Children.Any(cell => cell.LocalName == "th")))
             .FirstOrDefault();
 

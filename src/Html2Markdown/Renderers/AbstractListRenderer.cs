@@ -22,14 +22,27 @@ public abstract class AbstractListRenderer : AbstractRenderer
                 .Select(child => RenderNestedList(child, context)));
         }
 
-        var listType = ShouldRenderAsCompatibilityMixedList(element, context, items)
+        // Each item's content is rendered once and reused, both to decide whether a top-level ordered list must be
+        // rendered as a compatibility mixed list and to produce the output. Rendering it separately for each would
+        // repeat the work for every level of nesting below.
+        var provisionalContext = context.EnterList(element.LocalName);
+        var contents = new List<string>(items.Count);
+        foreach (var item in items)
+        {
+            using var nesting = context.EnterNestedElement();
+            contents.Add(RenderListItemContent(item, ResolveItemContext(item, provisionalContext)));
+            provisionalContext = provisionalContext.WithOrderedListIndex(provisionalContext.OrderedListIndex + 1);
+        }
+
+        var listType = ShouldRenderAsCompatibilityMixedList(element, context, items, contents)
             ? "ul"
             : element.LocalName;
         var listContext = context.EnterList(listType);
         StringBuilder builder = new();
-        foreach (var item in items)
+        foreach (var (item, content) in items.Zip(contents))
         {
-            builder.Append(RenderNestedListItem(item, listContext));
+            using var nesting = context.EnterNestedElement();
+            builder.Append(ComposeListItem(item, listContext, ResolveItemContext(item, listContext), content));
             listContext = listContext.WithOrderedListIndex(listContext.OrderedListIndex + 1);
         }
 
@@ -41,13 +54,13 @@ public abstract class AbstractListRenderer : AbstractRenderer
     }
 
     private static bool ShouldRenderAsCompatibilityMixedList(IElement element, HtmlTagRenderingContext context,
-        IEnumerable<IElement> items)
+        IReadOnlyList<IElement> items, IReadOnlyList<string> contents)
     {
         return !context.IsInList
                && element.LocalName == "ol"
-               && items.Any(item => item.ChildNodes.Where(child => child is not IElement {LocalName: "ul" or "ol"})
-                                        .All(child => string.IsNullOrWhiteSpace(context.Render(child))) &&
-                                    item.Children.Any(child => child.LocalName is "ul" or "ol"));
+               && items.Where((item, index) => item.Children.Any(child => child.LocalName is "ul" or "ol") &&
+                                               string.IsNullOrWhiteSpace(contents[index]))
+                   .Any();
     }
 
     /// <summary>
@@ -58,21 +71,32 @@ public abstract class AbstractListRenderer : AbstractRenderer
     /// <returns>The rendered Markdown string.</returns>
     protected static string RenderListItem(IElement element, HtmlTagRenderingContext context)
     {
-        var itemContext = context;
-        if (context.ListType == "ol" && int.TryParse(element.GetAttribute("value"), out var value))
-        {
-            itemContext = itemContext.WithOrderedListIndex(value);
-        }
+        var itemContext = ResolveItemContext(element, context);
 
-        var children = element.ChildNodes.ToList();
+        return ComposeListItem(element, context, itemContext, RenderListItemContent(element, itemContext));
+    }
+
+    private static HtmlTagRenderingContext ResolveItemContext(IElement element, HtmlTagRenderingContext context) =>
+        context.ListType == "ol" && int.TryParse(element.GetAttribute("value"), out var value)
+            ? context.WithOrderedListIndex(value)
+            : context;
+
+    private static string RenderListItemContent(IElement element, HtmlTagRenderingContext itemContext)
+    {
         StringBuilder content = new();
-        foreach (var child in children.Where(child => child is not IElement {LocalName: "ul" or "ol"}))
+        foreach (var child in element.ChildNodes.Where(child => child is not IElement {LocalName: "ul" or "ol"}))
         {
             content.Append(itemContext.Render(child));
         }
 
+        return content.ToString();
+    }
+
+    private static string ComposeListItem(IElement element, HtmlTagRenderingContext context,
+        HtmlTagRenderingContext itemContext, string content)
+    {
         var prefix = context.ListType == "ol" ? $"{itemContext.OrderedListIndex}.  " : "*   ";
-        var item = MarkdownFormatting.CollapseWhitespace(content.ToString())
+        var item = MarkdownFormatting.CollapseWhitespace(content)
             .Trim();
         var nestedLists = element.Children.Where(child => child.LocalName is "ul" or "ol")
             .ToList();
@@ -112,13 +136,6 @@ public abstract class AbstractListRenderer : AbstractRenderer
         using var nesting = context.EnterNestedElement();
 
         return RenderList(list, context);
-    }
-
-    private static string RenderNestedListItem(IElement item, HtmlTagRenderingContext context)
-    {
-        using var nesting = context.EnterNestedElement();
-
-        return RenderListItem(item, context);
     }
 
     private static string RenderEmptyTopLevelListItemWithNestedList(IElement nestedList,
