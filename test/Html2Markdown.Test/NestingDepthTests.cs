@@ -435,28 +435,51 @@ public class NestingDepthTests
         // arrange
         Converter converter = new(new ConverterOptions {MaxDepth = int.MaxValue});
         var html = string.Concat(Enumerable.Repeat("<pre>", AttackDepth)) + "x";
-        Exception caught = null;
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                converter.Convert(html);
-            }
-            catch (Exception exception)
-            {
-                caught = exception;
-            }
-        }, 256 * 1024);
 
         // act
-        thread.Start();
-        thread.Join();
+        var caught = ConvertOnSmallStack(converter, html);
 
         // assert
         caught.Should()
             .BeOfType<HtmlNestingTooDeepException>()
             .Which.InnerException.Should()
             .BeOfType<InsufficientExecutionStackException>();
+    }
+
+    // Patterns that exercise AngleSharp's insertion-mode reprocessing, foster parenting, foreign content, raw text and
+    // adoption agency paths. The audit for #909 found that only adjacent <pre>/<listing> start tags make the parser
+    // recurse per token, so these must parse on a small stack without the guard.
+    [Theory]
+    [InlineData("<table><tr><td>")]
+    [InlineData("<table><caption>")]
+    [InlineData("<table>x")]
+    [InlineData("<select><option>")]
+    [InlineData("<select><table>")]
+    [InlineData("<template>")]
+    [InlineData("<template><tr>")]
+    [InlineData("<frameset><frame>")]
+    [InlineData("<svg>")]
+    [InlineData("<math><mi>")]
+    [InlineData("<svg><foreignObject>")]
+    [InlineData("<svg><p>")]
+    [InlineData("<textarea></textarea>")]
+    [InlineData("<plaintext>")]
+    [InlineData("<a><b>")]
+    [InlineData("<nobr><nobr>")]
+    [InlineData("</p>")]
+    [InlineData("</br>")]
+    public void Convert_WhenOtherTagPatternsAreRepeatedOnASmallStack_ThenTheParserDoesNotOverflow(string pattern)
+    {
+        // arrange
+        Converter converter = new();
+        var html = string.Concat(Enumerable.Repeat(pattern, 20_000)) + "x";
+
+        // act
+        var caught = ConvertOnSmallStack(converter, html);
+
+        // assert
+        (caught is null or HtmlNestingTooDeepException).Should()
+            .BeTrue("the input may only exceed the renderer's depth limit, but threw {0}", caught);
     }
 
     [Fact]
@@ -567,6 +590,26 @@ public class NestingDepthTests
 
     private static string Nest(string tagName, int depth, string content) =>
         string.Concat(Enumerable.Repeat($"<{tagName}>", depth)) + content;
+
+    private static Exception ConvertOnSmallStack(Converter converter, string html)
+    {
+        Exception caught = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                converter.Convert(html);
+            }
+            catch (Exception exception)
+            {
+                caught = exception;
+            }
+        }, 256 * 1024);
+        thread.Start();
+        thread.Join();
+
+        return caught;
+    }
 
     private sealed class GuardedTagRenderer : IHtmlTagRenderer
     {
