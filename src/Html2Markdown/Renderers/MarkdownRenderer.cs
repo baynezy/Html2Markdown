@@ -23,7 +23,7 @@ internal sealed class MarkdownRenderer
         _maxDepth = maxDepth;
 
         var defaults = convertTables ? DefaultTagRenderersWithTables : DefaultTagRenderers;
-        Dictionary<string, IHtmlTagRenderer> overriddenTagRenderers = null;
+        Dictionary<string, IHtmlTagRenderer>? overriddenTagRenderers = null;
 
         foreach (var renderer in customTagRenderers)
         {
@@ -99,7 +99,7 @@ internal sealed class MarkdownRenderer
     private string RenderElement(IElement element, ConversionContext context)
     {
         using var nesting = EnterNestedElement();
-        ActivityConfig.RenderedElementsCounter.Add(1, new KeyValuePair<string, object>("tag", element.LocalName));
+        ActivityConfig.RenderedElementsCounter.Add(1, new KeyValuePair<string, object?>("tag", element.LocalName));
         using var activity = ActivityConfig.ActivitySource.StartActivity($"Render {element.LocalName}");
 
         return _tagRenderers.TryGetValue(element.LocalName, out var renderer)

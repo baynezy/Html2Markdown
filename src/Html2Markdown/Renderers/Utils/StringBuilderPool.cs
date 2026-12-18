@@ -5,7 +5,7 @@ internal static class StringBuilderPool
     private const int MaximumRetainedCapacity = 16 * 1024;
 
     [ThreadStatic]
-    private static StringBuilder _cachedInstance;
+    private static StringBuilder? _cachedInstance;
 
     internal static StringBuilder Rent()
     {

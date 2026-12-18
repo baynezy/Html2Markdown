@@ -15,6 +15,7 @@
     <File Path="CLAUDE.md" />
     <File Path="CODE_OF_CONDUCT.md" />
     <File Path="CONTRIBUTING.md" />
+    <File Path="Directory.Build.props" />
     <File Path="DOCUMENTATION.md" />
     <File Path="doxygen.config" />
     <File Path="global.json" />
