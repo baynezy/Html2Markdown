@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Added .NET 11 support and dropped .NET 8 support; test projects and workflows now use .NET 11 (#907).
+- Audited AngleSharp 1.11.1 for recursive parse paths other than adjacent `<pre>`/`<listing>` start tags; none were
+  found, so the parser guard is unchanged, and regression tests now cover the other risky tag patterns (#909).
 
 ## [8.1.6.25] - 2026-12-16
 

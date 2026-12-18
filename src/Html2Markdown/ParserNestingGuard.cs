@@ -15,6 +15,13 @@ namespace Html2Markdown;
 /// The parser invokes <see cref="OnToken"/> for every token before dispatching it, including within that recursion,
 /// so throwing from here unwinds the parse safely. The state is thread-static because the parser is shared and
 /// parses synchronously on the calling thread.
+/// <para>
+/// An audit of AngleSharp 1.11.1 (#909) found that <c>PreventNewLine</c> is the only place where the tree builder
+/// reads a further token while dispatching one, and that only <c>&lt;pre&gt;</c> and <c>&lt;listing&gt;</c> can chain
+/// it (a <c>&lt;textarea&gt;</c> switches the tokenizer to RCDATA, so its next token cannot be another start tag).
+/// Every other reprocessing path re-dispatches the same token a bounded number of times, which is why the guard
+/// only watches these two tags. Repeat the audit when upgrading AngleSharp.
+/// </para>
 /// </remarks>
 internal static class ParserNestingGuard
 {
