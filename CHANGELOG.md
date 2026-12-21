@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added .NET 11 support and dropped .NET 8 support; test projects and workflows now use .NET 11 (#907).
 - Audited AngleSharp 1.11.1 for recursive parse paths other than adjacent `<pre>`/`<listing>` start tags; none were
   found, so the parser guard is unchanged, and regression tests now cover the other risky tag patterns (#909).
+- Moved the Aspire AppHost SDK version to `global.json` so Dependabot can track it (#917).
+- Updated FluentAssertions from 8.0.0-alpha.1 to 8.12.0 (#917).
 - Enabled nullable reference types across all projects via a shared `Directory.Build.props`, with nullable warnings
   treated as errors; the library's public API is now null-annotated. `MarkdownTableTagRenderer.Render` now returns an
   empty string rather than `null` for a table with no cells and no caption.
