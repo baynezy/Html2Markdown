@@ -76,9 +76,7 @@ public class DefaultTagRendererTests
     public void Convert_WhenTheBoldRendererIsRegisteredExplicitly_ThenWrapsTheContentInDoubleAsterisks()
     {
         // arrange
-        ConverterOptions options = new();
-        options.TagRenderers.Add(new BoldTagRenderer());
-        Converter converter = new(options);
+        Converter converter = new(options => options.TagRenderers.Add(new BoldTagRenderer()));
 
         // act
         var markdown = converter.Convert("<b>bold</b>");
@@ -92,9 +90,7 @@ public class DefaultTagRendererTests
     public void Convert_WhenTheStrongRendererIsRegisteredExplicitly_ThenWrapsTheContentInDoubleAsterisks()
     {
         // arrange
-        ConverterOptions options = new();
-        options.TagRenderers.Add(new StrongTagRenderer());
-        Converter converter = new(options);
+        Converter converter = new(options => options.TagRenderers.Add(new StrongTagRenderer()));
 
         // act
         var markdown = converter.Convert("<strong>strong</strong>");
@@ -108,9 +104,7 @@ public class DefaultTagRendererTests
     public void Convert_WhenTheEmphasisRendererIsRegisteredExplicitly_ThenWrapsTheContentInASingleAsterisk()
     {
         // arrange
-        ConverterOptions options = new();
-        options.TagRenderers.Add(new EmphasisTagRenderer());
-        Converter converter = new(options);
+        Converter converter = new(options => options.TagRenderers.Add(new EmphasisTagRenderer()));
 
         // act
         var markdown = converter.Convert("<em>emphasis</em>");
@@ -124,9 +118,7 @@ public class DefaultTagRendererTests
     public void Convert_WhenTheItalicRendererIsRegisteredExplicitly_ThenWrapsTheContentInASingleAsterisk()
     {
         // arrange
-        ConverterOptions options = new();
-        options.TagRenderers.Add(new ItalicTagRenderer());
-        Converter converter = new(options);
+        Converter converter = new(options => options.TagRenderers.Add(new ItalicTagRenderer()));
 
         // act
         var markdown = converter.Convert("<i>italic</i>");

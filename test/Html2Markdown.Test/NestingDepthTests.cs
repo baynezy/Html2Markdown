@@ -31,7 +31,7 @@ public class NestingDepthTests
     public void Constructor_WhenMaxDepthIsNotPositive_ThenThrowsArgumentOutOfRangeException(int maxDepth)
     {
         // arrange
-        ConverterOptions options = new() {MaxDepth = maxDepth};
+        Action<ConverterOptions> options = converterOptions => converterOptions.MaxDepth = maxDepth;
 
         // act
         var action = () => _ = new Converter(options);
@@ -46,7 +46,7 @@ public class NestingDepthTests
     public void Convert_WhenNestingEqualsMaxDepth_ThenConverts()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 10});
+        Converter converter = new(options => options.MaxDepth = 10);
 
         // act
         var markdown = converter.Convert(Nest("span", 10, "x"));
@@ -60,7 +60,7 @@ public class NestingDepthTests
     public void Convert_WhenNestingExceedsMaxDepth_ThenThrowsHtmlNestingTooDeepException()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 10});
+        Converter converter = new(options => options.MaxDepth = 10);
 
         // act
         var action = () => converter.Convert(Nest("span", 11, "x"));
@@ -128,7 +128,7 @@ public class NestingDepthTests
     public void Convert_WhenNestedListElementsEqualMaxDepth_ThenConverts()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 4});
+        Converter converter = new(options => options.MaxDepth = 4);
 
         // act
         var markdown = converter.Convert("<ul><li>a<ul><li>b</li></ul></li></ul>");
@@ -142,7 +142,7 @@ public class NestingDepthTests
     public void Convert_WhenNestedListElementsExceedMaxDepth_ThenThrowsHtmlNestingTooDeepException()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 3});
+        Converter converter = new(options => options.MaxDepth = 3);
 
         // act
         var action = () => converter.Convert("<ul><li>a<ul><li>b</li></ul></li></ul>");
@@ -156,7 +156,7 @@ public class NestingDepthTests
     public void Convert_WhenDirectlyNestedListsExceedMaxDepth_ThenThrowsHtmlNestingTooDeepException()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 2});
+        Converter converter = new(options => options.MaxDepth = 2);
 
         // act
         var action = () => converter.Convert("<ul><ul><ul><li>x</li></ul></ul></ul>");
@@ -187,7 +187,7 @@ public class NestingDepthTests
     public void Convert_WhenManySiblingsAreAtShallowDepth_ThenSiblingsDoNotCountTowardsTheDepth()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 2});
+        Converter converter = new(options => options.MaxDepth = 2);
         var html = string.Concat(Enumerable.Repeat("<span><span>x</span></span>", 2000));
 
         // act
@@ -202,7 +202,7 @@ public class NestingDepthTests
     public void Convert_WhenPreviousConversionWasTooDeep_ThenSubsequentConversionsSucceed()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 10});
+        Converter converter = new(options => options.MaxDepth = 10);
         Action tooDeep = () => converter.Convert(Nest("span", 11, "x"));
         tooDeep.Should()
             .Throw<HtmlNestingTooDeepException>();
@@ -219,9 +219,11 @@ public class NestingDepthTests
     public void Convert_WhenCustomRendererCatchesNestingException_ThenDepthIsRestoredForSiblings()
     {
         // arrange
-        ConverterOptions options = new() {MaxDepth = 3};
-        options.TagRenderers.Add(new GuardedTagRenderer());
-        Converter converter = new(options);
+        Converter converter = new(options =>
+        {
+            options.MaxDepth = 3;
+            options.TagRenderers.Add(new GuardedTagRenderer());
+        });
         var html = $"<mark>{Nest("span", 3, "x")}</mark>{Nest("span", 3, "y")}";
 
         // act
@@ -236,9 +238,9 @@ public class NestingDepthTests
     public void Convert_WhenStackIsExhaustedBeforeMaxDepth_ThenThrowsHtmlNestingTooDeepException()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = int.MaxValue});
+        Converter converter = new(options => options.MaxDepth = int.MaxValue);
         var html = Nest("span", AttackDepth, "x");
-        Exception caught = null;
+        Exception? caught = null;
         var thread = new Thread(() =>
         {
             try
@@ -289,7 +291,7 @@ public class NestingDepthTests
     public void Convert_WhenAdjacentPreTagsEqualMaxDepth_ThenConverts()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 10});
+        Converter converter = new(options => options.MaxDepth = 10);
 
         // act
         var markdown = converter.Convert(string.Concat(Enumerable.Repeat("<pre>", 10)) + "x");
@@ -305,7 +307,7 @@ public class NestingDepthTests
     public void Convert_WhenGuardedAdjacentRunEqualsMaxDepth_ThenConverts(string tag)
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 10});
+        Converter converter = new(options => options.MaxDepth = 10);
         var html = string.Concat(Enumerable.Repeat($"<{tag}>", 10)) + "x" +
                    string.Concat(Enumerable.Repeat($"</{tag}>", 10)) + $"<{tag}>y";
 
@@ -322,7 +324,7 @@ public class NestingDepthTests
     {
         // arrange
         // The pre renderer does not descend into its children, so only the parser guard can reject this input.
-        Converter converter = new(new ConverterOptions {MaxDepth = 10});
+        Converter converter = new(options => options.MaxDepth = 10);
         var html = "<pre>" + string.Concat(Enumerable.Repeat("<listing>", 10)) + "x";
 
         // act
@@ -339,7 +341,7 @@ public class NestingDepthTests
     public void Convert_WhenNonPreTokensSeparateGuardedPreTags_ThenEachRunStartsAgainFromOne()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 1});
+        Converter converter = new(options => options.MaxDepth = 1);
 
         // act
         Action action = () => converter.Convert("<pre>x<pre>y");
@@ -353,7 +355,7 @@ public class NestingDepthTests
     public void Convert_WhenPreEndTagsSeparatePreStartTags_ThenTheyDoNotCountAsAdjacent()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 10});
+        Converter converter = new(options => options.MaxDepth = 10);
         var html = string.Concat(Enumerable.Repeat("<pre></pre>", 50));
 
         // act
@@ -370,7 +372,7 @@ public class NestingDepthTests
     public void Convert_WhenAdjacentPreTagsExceedMaxDepth_ThenThrowsHtmlNestingTooDeepException(string tag)
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 10});
+        Converter converter = new(options => options.MaxDepth = 10);
 
         // act
         Action action = () => converter.Convert(string.Concat(Enumerable.Repeat(tag, 11)) + "x");
@@ -386,7 +388,7 @@ public class NestingDepthTests
     public void Convert_WhenPreTagsAreSeparatedByContent_ThenTheyDoNotCountAsAdjacent()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 10});
+        Converter converter = new(options => options.MaxDepth = 10);
         var html = string.Concat(Enumerable.Repeat("<pre>x", 50));
 
         // act
@@ -403,7 +405,7 @@ public class NestingDepthTests
     public void Convert_WhenPreTagsAppearAsRawText_ThenTheyAreNotCounted(string container)
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 10});
+        Converter converter = new(options => options.MaxDepth = 10);
         var html = $"<{container}>{string.Concat(Enumerable.Repeat("<pre>", 3000))}</{container}><p>after</p>";
 
         // act
@@ -418,7 +420,7 @@ public class NestingDepthTests
     public void Convert_WhenAdjacentTextareaTagsAreRepeated_ThenConverts()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 10});
+        Converter converter = new(options => options.MaxDepth = 10);
         var html = string.Concat(Enumerable.Repeat("<textarea>", 3000)) + "x";
 
         // act
@@ -433,7 +435,7 @@ public class NestingDepthTests
     public void Convert_WhenParserRunsOutOfStackBeforeMaxDepth_ThenThrowsHtmlNestingTooDeepException()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = int.MaxValue});
+        Converter converter = new(options => options.MaxDepth = int.MaxValue);
         var html = string.Concat(Enumerable.Repeat("<pre>", AttackDepth)) + "x";
 
         // act
@@ -486,7 +488,7 @@ public class NestingDepthTests
     public void Convert_WhenPreviousParseWasStoppedByTheGuard_ThenTheAdjacentRunIsReset()
     {
         // arrange
-        Converter converter = new(new ConverterOptions {MaxDepth = 10});
+        Converter converter = new(options => options.MaxDepth = 10);
         Action tooDeep = () => converter.Convert(string.Concat(Enumerable.Repeat("<pre>", 11)) + "x");
         tooDeep.Should()
             .Throw<HtmlNestingTooDeepException>();
@@ -591,9 +593,9 @@ public class NestingDepthTests
     private static string Nest(string tagName, int depth, string content) =>
         string.Concat(Enumerable.Repeat($"<{tagName}>", depth)) + content;
 
-    private static Exception ConvertOnSmallStack(Converter converter, string html)
+    private static Exception? ConvertOnSmallStack(Converter converter, string html)
     {
-        Exception caught = null;
+        Exception? caught = null;
         var thread = new Thread(() =>
         {
             try

@@ -32,7 +32,7 @@ public class MarkdownRendererTests
         var parentActivityId = parentActivity.Id;
 
         // act
-        sut.RenderChildren(document.Body, ConversionContext.Default);
+        sut.RenderChildren(document.Body!, ConversionContext.Default);
 
         // assert
         exportedActivities.Should()
@@ -53,7 +53,7 @@ public class MarkdownRendererTests
         var parentActivityId = parentActivity.Id;
 
         // act
-        sut.RenderChildren(document.Body, ConversionContext.Default);
+        sut.RenderChildren(document.Body!, ConversionContext.Default);
 
         // assert
         exportedActivities.Should()
@@ -81,7 +81,7 @@ public class MarkdownRendererTests
         var document = _parser.ParseDocument(html);
 
         // act
-        sut.RenderChildren(document.Body, ConversionContext.Default);
+        sut.RenderChildren(document.Body!, ConversionContext.Default);
 
         // assert
         exportedActivities.Should()
@@ -105,7 +105,7 @@ public class MarkdownRendererTests
         var document = _parser.ParseDocument(html);
 
         // act
-        sut.RenderChildren(document.Body, ConversionContext.Default);
+        sut.RenderChildren(document.Body!, ConversionContext.Default);
 
         // assert
         var pActivity = exportedActivities.FirstOrDefault(activity => activity.OperationName == "Render p");
@@ -134,7 +134,7 @@ public class MarkdownRendererTests
         using var collector = new MetricCollector<int>(ActivityConfig.RenderedElementsCounter);
 
         // act
-        sut.RenderChildren(document.Body, ConversionContext.Default);
+        sut.RenderChildren(document.Body!, ConversionContext.Default);
 
         // assert
         var measurement = collector.GetMeasurementSnapshot();
@@ -152,7 +152,7 @@ public class MarkdownRendererTests
         using var collector = new MetricCollector<int>(ActivityConfig.RenderedElementsCounter);
 
         // act
-        sut.RenderChildren(document.Body, ConversionContext.Default);
+        sut.RenderChildren(document.Body!, ConversionContext.Default);
 
         // assert
         var measurement = collector.GetMeasurementSnapshot();
@@ -170,7 +170,7 @@ public class MarkdownRendererTests
         using var collector = new MetricCollector<int>(ActivityConfig.RenderedElementsCounter);
 
         // act
-        sut.RenderChildren(document.Body, ConversionContext.Default);
+        sut.RenderChildren(document.Body!, ConversionContext.Default);
 
         // assert
         var measurement = collector.GetMeasurementSnapshot();
@@ -187,7 +187,7 @@ public class MarkdownRendererTests
         var document = _parser.ParseDocument(html);
 
         // act
-        var result = sut.RenderChildren(document.Body, ConversionContext.Default);
+        var result = sut.RenderChildren(document.Body!, ConversionContext.Default);
 
         // assert
         result.Should()
@@ -221,14 +221,14 @@ public class MarkdownRendererTests
     [Fact]
     public void MarkdownRenderer_Constructor_WhenCustomTagRenderersIsNull_ThenThrowsArgumentNullException()
     {
-        System.Action action = () => _ = new MarkdownRenderer(null, false, ConverterOptions.DefaultMaxDepth);
+        System.Action action = () => _ = new MarkdownRenderer(null!, false, ConverterOptions.DefaultMaxDepth);
         action.Should().Throw<System.ArgumentNullException>().WithParameterName("customTagRenderers");
     }
 
     [Fact]
     public void MarkdownRenderer_Constructor_WhenCustomTagRenderersContainsNull_ThenThrowsArgumentNullException()
     {
-        System.Action action = () => _ = new MarkdownRenderer([null], false, ConverterOptions.DefaultMaxDepth);
+        System.Action action = () => _ = new MarkdownRenderer([null!], false, ConverterOptions.DefaultMaxDepth);
         action.Should().Throw<System.ArgumentNullException>().WithParameterName("renderer");
     }
 
@@ -241,7 +241,7 @@ public class MarkdownRendererTests
         using var collector = new MetricCollector<int>(ActivityConfig.RenderedElementsCounter);
 
         // act
-        sut.RenderChildren(document.Body, ConversionContext.Default);
+        sut.RenderChildren(document.Body!, ConversionContext.Default);
 
         // assert
         var measurements = collector.GetMeasurementSnapshot();

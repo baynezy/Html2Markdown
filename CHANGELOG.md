@@ -9,9 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `Converter` is now configured with a delegate, `new Converter(options => options.ConvertTables = true)`,
+  replacing the `Converter(ConverterOptions)` constructor. Passing no delegate, or `null`, uses the default options, so
+  `new Converter()` still compiles, but code built against an earlier version must be recompiled.
+  `ConverterOptions.MaxDepth` and `ConverterOptions.ConvertTables` now have public setters instead of `init` accessors
+  so that the delegate can set them. See the [version 8 to 9 migration guide](MIGRATION-8-TO-9.md).
 - Added .NET 11 support and dropped .NET 8 support; test projects and workflows now use .NET 11 (#907).
 - Audited AngleSharp 1.11.1 for recursive parse paths other than adjacent `<pre>`/`<listing>` start tags; none were
   found, so the parser guard is unchanged, and regression tests now cover the other risky tag patterns (#909).
+- Enabled nullable reference types across all projects via a shared `Directory.Build.props`, with nullable warnings
+  treated as errors; the library's public API is now null-annotated. `MarkdownTableTagRenderer.Render` now returns an
+  empty string rather than `null` for a table with no cells and no caption.
 
 ### Fixed
 
