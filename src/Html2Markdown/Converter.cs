@@ -12,21 +12,15 @@ public class Converter
     private readonly int _maxDepth;
 
     /// <summary>
-    /// Initialises a new instance of the <see cref="Converter"/> class with the default conversion options.
-    /// </summary>
-    public Converter() : this(new ConverterOptions())
-    {
-    }
-
-    /// <summary>
     /// Initialises a new instance of the <see cref="Converter"/> class.
     /// </summary>
     /// <param name="options">The options used to configure conversion.</param>
-    public Converter(ConverterOptions options)
+    public Converter(Action<ConverterOptions>? options = null)
     {
-        ArgumentNullException.ThrowIfNull(options);
+        var converterOptions = new ConverterOptions();
+        options?.Invoke(converterOptions);
 
-        _tagRenderers = [.. options.TagRenderers];
+        _tagRenderers = [.. converterOptions.TagRenderers];
         if (_tagRenderers.Any(renderer => renderer is null))
         {
             throw new ArgumentException("Tag renderers cannot contain null.", nameof(options));
@@ -37,10 +31,10 @@ public class Converter
             throw new ArgumentException("Tag renderer names cannot be empty.", nameof(options));
         }
 
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxDepth, nameof(options));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(converterOptions.MaxDepth, nameof(options));
 
-        _convertTables = options.ConvertTables;
-        _maxDepth = options.MaxDepth;
+        _convertTables = converterOptions.ConvertTables;
+        _maxDepth = converterOptions.MaxDepth;
     }
 
 	/// <summary>

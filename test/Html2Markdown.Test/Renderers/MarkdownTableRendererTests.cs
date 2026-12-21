@@ -11,8 +11,7 @@ public class MarkdownTableRendererTests
     public void Convert_WhenTableConversionIsDisabled_ThenPreservesTheTableAsRawHtml()
     {
         // arrange
-        ConverterOptions options = new() { ConvertTables = false };
-        Converter converter = new(options);
+        Converter converter = new(options => options.ConvertTables = false);
 
         // act
         var markdown = converter.Convert("<table><tr><td>Cell</td></tr></table>");
@@ -429,9 +428,11 @@ public class MarkdownTableRendererTests
     public void Convert_WhenACustomTableRendererIsRegistered_ThenItOverridesTheOptInRenderer()
     {
         // arrange
-        ConverterOptions options = new() { ConvertTables = true };
-        options.TagRenderers.Add(new TableTagRenderer());
-        Converter converter = new(options);
+        Converter converter = new(options =>
+        {
+            options.ConvertTables = true;
+            options.TagRenderers.Add(new TableTagRenderer());
+        });
 
         // act
         var markdown = converter.Convert("<table><tr><td>Cell</td></tr></table>");
@@ -556,16 +557,32 @@ public class MarkdownTableRendererTests
             .BeLessThan(TimeSpan.FromSeconds(2));
     }
 
+    [Theory]
+    [InlineData("<table></table>")]
+    [InlineData("<table><tr></tr></table>")]
+    public void Render_WhenTableHasNoCellsAndNoCaption_ThenReturnsAnEmptyString(string html)
+    {
+        // arrange
+        MarkdownTableTagRenderer sut = new();
+        var table = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html)
+            .QuerySelector("table")!;
+        HtmlTagRenderingContext context = new(
+            new MarkdownRenderer([], true, ConverterOptions.DefaultMaxDepth),
+            ConversionContext.Default);
+
+        // act
+        var markdown = sut.Render(table, context);
+
+        // assert
+        markdown.Should()
+            .BeEmpty();
+    }
+
     // Close to the deepest nesting of this shape that the default options accept, as the parser caps its depth at 512.
     private const int MaximumNestedTableLevels = 120;
 
-    private static Converter CreateTableConverter()
-    {
-        ConverterOptions options = new();
-        options.TagRenderers.Add(new MarkdownTableTagRenderer());
-
-        return new Converter(options);
-    }
+    private static Converter CreateTableConverter() =>
+        new(options => options.TagRenderers.Add(new MarkdownTableTagRenderer()));
 
     private static string NormaliseLineEndings(string value) =>
         value.ReplaceLineEndings(Environment.NewLine);

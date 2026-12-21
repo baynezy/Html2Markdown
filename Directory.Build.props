@@ -1,0 +1,8 @@
+<Project>
+
+    <PropertyGroup>
+        <Nullable>enable</Nullable>
+        <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+    </PropertyGroup>
+
+</Project>

@@ -18,7 +18,7 @@ public sealed class ConverterOptions
     /// <see cref="HtmlNestingTooDeepException"/>, which protects the host process from running out of stack space when
     /// converting untrusted input. The value must be greater than zero.
     /// </remarks>
-    public int MaxDepth { get; init; } = DefaultMaxDepth;
+    public int MaxDepth { get; set; } = DefaultMaxDepth;
 
     /// <summary>
     /// Gets or sets a value indicating whether HTML tables are converted to GitHub-Flavoured Markdown tables.
@@ -26,7 +26,7 @@ public sealed class ConverterOptions
     /// <remarks>
     /// The default value is <see langword="false"/>, which preserves tables as raw HTML.
     /// </remarks>
-    public bool ConvertTables { get; init; }
+    public bool ConvertTables { get; set; }
 
     /// <summary>
     /// Gets the custom tag renderers to add to, or replace, the default renderer set.

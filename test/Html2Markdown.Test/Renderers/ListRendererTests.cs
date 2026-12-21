@@ -142,8 +142,7 @@ public class ListRendererTests
     public void Convert_WhenAListItemIsWithinATableInALaterOrderedListItem_ThenItUsesThatItemsNumber()
     {
         // arrange
-        ConverterOptions options = new() {ConvertTables = true};
-        Converter converter = new(options);
+        Converter converter = new(options => options.ConvertTables = true);
 
         // act
         var markdown = converter.Convert("<ol><li>A</li><li><table><tr><td><li>X</li></td></tr></table></li></ol>");
@@ -187,9 +186,7 @@ public class ListRendererTests
         // arrange
         const int levels = 50;
         CountingTagRenderer renderer = new();
-        ConverterOptions options = new();
-        options.TagRenderers.Add(renderer);
-        Converter converter = new(options);
+        Converter converter = new(options => options.TagRenderers.Add(renderer));
 
         // act
         converter.Convert(NestOrderedListsInsideInlineElements(levels));
