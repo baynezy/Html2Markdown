@@ -111,7 +111,7 @@ public abstract class AbstractListRenderer : AbstractRenderer
         StringBuilder builder = new();
         if (item.Length > 0)
         {
-            builder.Append(new string(' ', (context.ListDepth - 1) * 4));
+            builder.Append(' ', (context.ListDepth - 1) * 4);
             builder.Append(prefix);
             builder.Append(item);
         }
