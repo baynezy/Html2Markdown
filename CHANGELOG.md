@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Resolved SonarCloud code smells S3236 and CA1859 in `Converter` and `AbstractListRenderer`. The
+  `ArgumentOutOfRangeException` thrown for a non-positive `MaxDepth` now explains that it must be greater than zero.
 - Rows of nested tables are no longer treated as rows of the outer table when `ConvertTables` is enabled. Previously this could change the outer table's header and columns, and made deeply nested tables take exponential time to convert (#910).
 - Deeply nested ordered lists inside other elements no longer take quadratic time to convert, because each list item's content is now rendered once (#910).
 

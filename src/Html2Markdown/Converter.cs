@@ -31,7 +31,11 @@ public class Converter
             throw new ArgumentException("Tag renderer names cannot be empty.", nameof(options));
         }
 
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(converterOptions.MaxDepth, nameof(options));
+        if (converterOptions.MaxDepth <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), converterOptions.MaxDepth,
+                $"{nameof(ConverterOptions.MaxDepth)} must be greater than zero.");
+        }
 
         _convertTables = converterOptions.ConvertTables;
         _maxDepth = converterOptions.MaxDepth;
