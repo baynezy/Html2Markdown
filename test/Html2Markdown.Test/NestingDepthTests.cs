@@ -39,7 +39,10 @@ public class NestingDepthTests
         // assert
         action.Should()
             .Throw<ArgumentOutOfRangeException>()
-            .WithParameterName("options");
+            .WithParameterName("options")
+            .WithMessage("MaxDepth must be greater than zero.*")
+            .Which.ActualValue.Should()
+            .Be(maxDepth);
     }
 
     [Fact]

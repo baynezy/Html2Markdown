@@ -54,7 +54,7 @@ public abstract class AbstractListRenderer : AbstractRenderer
     }
 
     private static bool ShouldRenderAsCompatibilityMixedList(IElement element, HtmlTagRenderingContext context,
-        IReadOnlyList<IElement> items, IReadOnlyList<string> contents)
+        List<IElement> items, List<string> contents)
     {
         return !context.IsInList
                && element.LocalName == "ol"
