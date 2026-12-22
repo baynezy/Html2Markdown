@@ -125,10 +125,7 @@ Custom tags</h2>
 <div class="fragment"><div class="line"><span class="keyword">using </span>AngleSharp.Dom;</div>
 <div class="line"><span class="keyword">using </span><a class="code hl_namespace" href="namespace_html2_markdown.html">Html2Markdown</a>;</div>
 <div class="line"> </div>
-<div class="line">var options = <span class="keyword">new</span> <a class="code hl_class" href="class_html2_markdown_1_1_converter_options.html">ConverterOptions</a>();</div>
-<div class="line">options.TagRenderers.Add(<span class="keyword">new</span> MarkTagRenderer());</div>
-<div class="line"> </div>
-<div class="line">var converter = <span class="keyword">new</span> <a class="code hl_class" href="class_html2_markdown_1_1_converter.html">Converter</a>(options);</div>
+<div class="line">var converter = <span class="keyword">new</span> <a class="code hl_class" href="class_html2_markdown_1_1_converter.html">Converter</a>(options =&gt; options.TagRenderers.Add(<span class="keyword">new</span> MarkTagRenderer()));</div>
 <div class="line">var markdown = converter.Convert(<span class="stringliteral">&quot;&lt;mark&gt;highlighted&lt;/mark&gt;&quot;</span>);</div>
 <div class="line"> </div>
 <div class="line"><span class="keyword">public</span> sealed <span class="keyword">class </span>MarkTagRenderer : <a class="code hl_interface" href="interface_html2_markdown_1_1_i_html_tag_renderer.html">IHtmlTagRenderer</a></div>
@@ -141,23 +138,20 @@ Custom tags</h2>
 <div class="line">    }</div>
 <div class="line">}</div>
 <div class="ttc" id="aclass_html2_markdown_1_1_converter_html"><div class="ttname"><a href="class_html2_markdown_1_1_converter.html">Html2Markdown.Converter</a></div><div class="ttdoc">An HTML to Markdown converter.</div><div class="ttdef"><b>Definition:</b> Converter.cs:9</div></div>
-<div class="ttc" id="aclass_html2_markdown_1_1_converter_options_html"><div class="ttname"><a href="class_html2_markdown_1_1_converter_options.html">Html2Markdown.ConverterOptions</a></div><div class="ttdoc">Configures HTML to Markdown conversion.</div><div class="ttdef"><b>Definition:</b> ConverterOptions.cs:7</div></div>
 <div class="ttc" id="aclass_html2_markdown_1_1_html_tag_rendering_context_html"><div class="ttname"><a href="class_html2_markdown_1_1_html_tag_rendering_context.html">Html2Markdown.HtmlTagRenderingContext</a></div><div class="ttdoc">Provides rendering helpers for custom HTML tag renderers.</div><div class="ttdef"><b>Definition:</b> HtmlTagRenderingContext.cs:9</div></div>
 <div class="ttc" id="ainterface_html2_markdown_1_1_i_html_tag_renderer_html"><div class="ttname"><a href="interface_html2_markdown_1_1_i_html_tag_renderer.html">Html2Markdown.IHtmlTagRenderer</a></div><div class="ttdoc">Renders a supported HTML element to Markdown.</div><div class="ttdef"><b>Definition:</b> IHtmlTagRenderer.cs:7</div></div>
 <div class="ttc" id="anamespace_html2_markdown_html"><div class="ttname"><a href="namespace_html2_markdown.html">Html2Markdown</a></div><div class="ttdef"><b>Definition:</b> Converter.cs:3</div></div>
-</div><!-- fragment --><p>If a custom renderer uses the same <code>TagName</code> as a built-in renderer, the custom renderer replaces the built-in behaviour for that tag. Tag names are matched case-insensitively, and options are copied when the <code>Converter</code> is constructed.</p>
+</div><!-- fragment --><p>If a custom renderer uses the same <code>TagName</code> as a built-in renderer, the custom renderer replaces the built-in behaviour for that tag. Tag names are matched case-insensitively, and the configuration delegate runs once, when the <code>Converter</code> is constructed.</p>
 <h2><a class="anchor" id="autotoc_md8"></a>
 Tables</h2>
 <p>Tables are preserved as raw HTML by default. Enable GitHub-Flavoured Markdown table conversion when needed:</p>
-<div class="fragment"><div class="line">var options = <span class="keyword">new</span> <a class="code hl_class" href="class_html2_markdown_1_1_converter_options.html">ConverterOptions</a> { ConvertTables = <span class="keyword">true</span> };</div>
-<div class="line">var converter = <span class="keyword">new</span> <a class="code hl_class" href="class_html2_markdown_1_1_converter.html">Converter</a>(options);</div>
+<div class="fragment"><div class="line">var converter = <span class="keyword">new</span> <a class="code hl_class" href="class_html2_markdown_1_1_converter.html">Converter</a>(options =&gt; options.ConvertTables = <span class="keyword">true</span>);</div>
 <div class="line">var markdown = converter.Convert(<span class="stringliteral">&quot;&lt;table&gt;&lt;tr&gt;&lt;th&gt;Name&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Sam&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&quot;</span>);</div>
 </div><!-- fragment --><p>Enabled conversion creates a GitHub-Flavoured Markdown pipe table. It supports headers, <code>align="left"</code>, <code>align="center"</code>, and <code>align="right"</code>, plus <code>rowspan</code> and <code>colspan</code>; spanned positions are represented by empty Markdown cells. Tables without a header use an empty synthetic header, and captions are emitted after the table. Tables with multiline cell content remain raw HTML because they cannot be represented safely as a Markdown table.</p>
 <h2><a class="anchor" id="autotoc_md9"></a>
 Nesting depth</h2>
 <p>To protect the host process from running out of stack space, elements may be nested at most <code>ConverterOptions.MaxDepth</code> levels deep (1000 by default). Deeper HTML, or HTML that would exhaust the available stack space, causes <code>Convert</code> to throw an <code>HtmlNestingTooDeepException</code>. Catch it when converting untrusted HTML, and raise the limit only if you need to convert unusually deep documents. The HTML parser is also protected against input that would otherwise overflow its stack, and such input fails the same way:</p>
-<div class="fragment"><div class="line">var options = <span class="keyword">new</span> <a class="code hl_class" href="class_html2_markdown_1_1_converter_options.html">ConverterOptions</a> { MaxDepth = 2000 };</div>
-<div class="line">var converter = <span class="keyword">new</span> <a class="code hl_class" href="class_html2_markdown_1_1_converter.html">Converter</a>(options);</div>
+<div class="fragment"><div class="line">var converter = <span class="keyword">new</span> <a class="code hl_class" href="class_html2_markdown_1_1_converter.html">Converter</a>(options =&gt; options.MaxDepth = 2000);</div>
 <div class="line"> </div>
 <div class="line"><span class="keywordflow">try</span></div>
 <div class="line">{</div>
