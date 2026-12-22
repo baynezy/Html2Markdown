@@ -1,17 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net8.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <SignAssembly>True</SignAssembly>
         <AssemblyOriginatorKeyFile>..\..\src\Html2Markdown\Html2Markdown.snk</AssemblyOriginatorKeyFile>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="FluentAssertions" Version="8.0.0-alpha.1"/>
-        <PackageReference Include="JunitXml.TestLogger" Version="8.1.0"/>
+        <PackageReference Include="FluentAssertions" Version="8.12.0" />
+        <PackageReference Include="JunitXml.TestLogger" Version="8.1.0" />
         <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" Version="11.1.0" />
-        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0"/>
-        <PackageReference Include="Verify.Xunit" Version="31.12.5"/>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+        <PackageReference Include="Verify.Xunit" Version="31.12.5" />
         <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -19,11 +19,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\src\Html2Markdown\Html2Markdown.csproj"/>
+        <ProjectReference Include="..\..\src\Html2Markdown\Html2Markdown.csproj" />
     </ItemGroup>
 
     <ItemGroup>
-        <Service Include="{82a7f48d-3b50-4b1e-b82e-3ada8210c358}"/>
+        <Service Include="{82a7f48d-3b50-4b1e-b82e-3ada8210c358}" />
     </ItemGroup>
 
     <ItemGroup>

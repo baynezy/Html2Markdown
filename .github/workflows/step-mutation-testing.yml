@@ -6,7 +6,7 @@ on:
         description: 'The comparison to use for the mutation testing'
         required: true
 env:
-  MAJOR_DOTNET_VERSION: 10
+  MAJOR_DOTNET_VERSION: 11
   TestPath: /home/runner/work/Html2Markdown/Html2Markdown/test/Html2Markdown.Test/Files/
   STRYKER_VERSION: 5.2.0
         

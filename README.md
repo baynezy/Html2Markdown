@@ -82,10 +82,7 @@ the active renderer set.
 using AngleSharp.Dom;
 using Html2Markdown;
 
-var options = new ConverterOptions();
-options.TagRenderers.Add(new MarkTagRenderer());
-
-var converter = new Converter(options);
+var converter = new Converter(options => options.TagRenderers.Add(new MarkTagRenderer()));
 var markdown = converter.Convert("<mark>highlighted</mark>");
 
 public sealed class MarkTagRenderer : IHtmlTagRenderer
@@ -101,7 +98,7 @@ public sealed class MarkTagRenderer : IHtmlTagRenderer
 
 If a custom renderer uses the same `TagName` as a built-in renderer, the custom
 renderer replaces the built-in behaviour for that tag. Tag names are matched
-case-insensitively, and options are copied when the `Converter` is constructed.
+case-insensitively, and the configuration delegate runs once, when the `Converter` is constructed.
 
 ### Tables
 
@@ -109,8 +106,7 @@ Tables are preserved as raw HTML by default. Enable GitHub-Flavoured Markdown
 table conversion when needed:
 
 ```csharp
-var options = new ConverterOptions { ConvertTables = true };
-var converter = new Converter(options);
+var converter = new Converter(options => options.ConvertTables = true);
 var markdown = converter.Convert("<table><tr><th>Name</th></tr><tr><td>Sam</td></tr></table>");
 ```
 
@@ -132,8 +128,7 @@ documents. The HTML parser is also protected against input that would otherwise
 overflow its stack, and such input fails the same way:
 
 ```csharp
-var options = new ConverterOptions { MaxDepth = 2000 };
-var converter = new Converter(options);
+var converter = new Converter(options => options.MaxDepth = 2000);
 
 try
 {
@@ -172,6 +167,11 @@ builder.Services.AddOpenTelemetry()
 ### Documentation
 
 [Library Documentation](https://baynezy.github.io/Html2Markdown/)
+
+### Migrating from version 8
+
+Version 9 is a breaking release. Read the [version 8 to 9 migration guide](MIGRATION-8-TO-9.md)
+before upgrading.
 
 ### Migrating from version 7
 

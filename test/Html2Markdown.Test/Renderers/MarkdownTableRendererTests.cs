@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics;
+using System.Linq;
 using Html2Markdown.Renderers;
 
 namespace Html2Markdown.Test.Renderers;
@@ -9,8 +11,7 @@ public class MarkdownTableRendererTests
     public void Convert_WhenTableConversionIsDisabled_ThenPreservesTheTableAsRawHtml()
     {
         // arrange
-        ConverterOptions options = new() { ConvertTables = false };
-        Converter converter = new(options);
+        Converter converter = new(options => options.ConvertTables = false);
 
         // act
         var markdown = converter.Convert("<table><tr><td>Cell</td></tr></table>");
@@ -427,9 +428,11 @@ public class MarkdownTableRendererTests
     public void Convert_WhenACustomTableRendererIsRegistered_ThenItOverridesTheOptInRenderer()
     {
         // arrange
-        ConverterOptions options = new() { ConvertTables = true };
-        options.TagRenderers.Add(new TableTagRenderer());
-        Converter converter = new(options);
+        Converter converter = new(options =>
+        {
+            options.ConvertTables = true;
+            options.TagRenderers.Add(new TableTagRenderer());
+        });
 
         // act
         var markdown = converter.Convert("<table><tr><td>Cell</td></tr></table>");
@@ -439,13 +442,147 @@ public class MarkdownTableRendererTests
             .Be("<table><tbody><tr><td>Cell</td></tr></tbody></table>");
     }
 
-    private static Converter CreateTableConverter()
+    [Fact]
+    public void Convert_WhenTableContainsANestedTable_ThenNestedRowsAreNotTreatedAsOuterRows()
     {
-        ConverterOptions options = new();
-        options.TagRenderers.Add(new MarkdownTableTagRenderer());
+        // arrange
+        var converter = CreateTableConverter();
+        const string nested = "<table><tbody><tr><th>Inner</th><td>a<br>b</td></tr></tbody></table>";
 
-        return new Converter(options);
+        // act
+        var markdown = converter.Convert($"<table><tr><td>A</td><td>{nested}</td></tr></table>");
+
+        // assert
+        markdown.Should()
+            .Be(NormaliseLineEndings($"""
+                |  |  |
+                | --- | --- |
+                | A | {nested} |
+                """));
     }
+
+    [Fact]
+    public void Convert_WhenNestedTableHasAThead_ThenOuterHeaderIsNotTakenFromIt()
+    {
+        // arrange
+        var converter = CreateTableConverter();
+
+        // act
+        var markdown = converter.Convert(
+            "<table><tr><td>A</td><td>B</td></tr><tr><td><table><thead><tr></tr></thead></table></td><td>C</td></tr></table>");
+
+        // assert
+        markdown.Should()
+            .Be(NormaliseLineEndings("""
+                |  |  |
+                | --- | --- |
+                | A | B |
+                |  | C |
+                """));
+    }
+
+    [Fact]
+    public void Convert_WhenTableHasAFooter_ThenRendersTheFooterRows()
+    {
+        // arrange
+        var converter = CreateTableConverter();
+
+        // act
+        var markdown = converter.Convert(
+            "<table><thead><tr><th>H</th></tr></thead><tbody><tr><td>B</td></tr></tbody><tfoot><tr><td>F</td></tr></tfoot></table>");
+
+        // assert
+        markdown.Should()
+            .Be(NormaliseLineEndings("""
+                | H |
+                | --- |
+                | B |
+                | F |
+                """));
+    }
+
+    [Fact]
+    public void Convert_WhenTheadRowHasNoHeaderCells_ThenItIsStillUsedAsTheHeader()
+    {
+        // arrange
+        var converter = CreateTableConverter();
+
+        // act
+        var markdown = converter.Convert(
+            "<table><thead><tr><td align=\"center\">H</td></tr></thead><tbody><tr><th align=\"right\">R</th></tr></tbody></table>");
+
+        // assert
+        markdown.Should()
+            .Be(NormaliseLineEndings("""
+                | H |
+                | :--: |
+                | R |
+                """));
+    }
+
+    [Fact]
+    public void Convert_WhenTableHasNoTheadButARowOfHeaderCells_ThenUsesThatRowAsTheHeader()
+    {
+        // arrange
+        var converter = CreateTableConverter();
+
+        // act
+        var markdown = converter.Convert("<table><tr><th>H</th></tr><tr><td>B</td></tr></table>");
+
+        // assert
+        markdown.Should()
+            .Be(NormaliseLineEndings("""
+                | H |
+                | --- |
+                | B |
+                """));
+    }
+
+    [Fact]
+    public void Convert_WhenTablesAreDeeplyNested_ThenConvertsWithinTimeLimit()
+    {
+        // arrange
+        var converter = CreateTableConverter();
+        var html = string.Concat(Enumerable.Repeat("<table><tr><td>", MaximumNestedTableLevels)) + "x";
+        var stopwatch = Stopwatch.StartNew();
+
+        // act
+        var markdown = converter.Convert(html);
+        stopwatch.Stop();
+
+        // assert
+        markdown.Should()
+            .Contain("x");
+        stopwatch.Elapsed.Should()
+            .BeLessThan(TimeSpan.FromSeconds(2));
+    }
+
+    [Theory]
+    [InlineData("<table></table>")]
+    [InlineData("<table><tr></tr></table>")]
+    public void Render_WhenTableHasNoCellsAndNoCaption_ThenReturnsAnEmptyString(string html)
+    {
+        // arrange
+        MarkdownTableTagRenderer sut = new();
+        var table = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html)
+            .QuerySelector("table")!;
+        HtmlTagRenderingContext context = new(
+            new MarkdownRenderer([], true, ConverterOptions.DefaultMaxDepth),
+            ConversionContext.Default);
+
+        // act
+        var markdown = sut.Render(table, context);
+
+        // assert
+        markdown.Should()
+            .BeEmpty();
+    }
+
+    // Close to the deepest nesting of this shape that the default options accept, as the parser caps its depth at 512.
+    private const int MaximumNestedTableLevels = 120;
+
+    private static Converter CreateTableConverter() =>
+        new(options => options.TagRenderers.Add(new MarkdownTableTagRenderer()));
 
     private static string NormaliseLineEndings(string value) =>
         value.ReplaceLineEndings(Environment.NewLine);

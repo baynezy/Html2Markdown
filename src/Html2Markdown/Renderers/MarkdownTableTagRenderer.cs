@@ -13,20 +13,19 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
     /// <inheritdoc/>
     public string Render(IElement element, HtmlTagRenderingContext context)
     {
-        var rows = element.QuerySelectorAll("tr")
-            .ToList();
+        var rows = GetOwnRows(element);
         return rows.Count switch
         {
-            0 => RenderCaption(element, context),
+            0 => RenderCaption(element, context) ?? string.Empty,
             _ => RenderRows(element, context, rows)
         };
     }
 
     private static string RenderRows(IElement element, HtmlTagRenderingContext context, List<IElement> rows)
     {
-        var header = FindHeader(element, rows);
+        var header = FindHeader(rows);
         var renderedRows = Enumerable.Range(0, rows.Count + GetSyntheticHeaderRowCount(header))
-            .Select(_ => new List<string>())
+            .Select(_ => new List<string?>())
             .ToList();
         var alignments = new List<string>();
 
@@ -53,7 +52,7 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
         var columnCount = renderedRows.Max(row => row.Count);
         if (columnCount == 0)
         {
-            return RenderCaption(element, context);
+            return RenderCaption(element, context) ?? string.Empty;
         }
 
         foreach (var row in renderedRows)
@@ -77,7 +76,7 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
         return MarkdownFormatting.Block(content);
     }
 
-    private static TableCell RenderCell(IElement element, HtmlTagRenderingContext context)
+    private static TableCell? RenderCell(IElement element, HtmlTagRenderingContext context)
     {
         var content = context.RenderChildren(element)
             .Trim();
@@ -95,17 +94,15 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
     }
 
     private static void AddRow(
-        List<List<string>> rows,
+        List<List<string?>> rows,
         IReadOnlyCollection<TableCell> cells,
         List<string> alignments,
         int rowIndex,
         bool collectAlignments)
     {
-        var columnIndex = 0;
-
         foreach (var cell in cells)
         {
-            columnIndex = FindAvailableColumnIndex(rows[rowIndex]);
+            var columnIndex = FindAvailableColumnIndex(rows[rowIndex]);
 
             SetCell(rows, rowIndex, columnIndex, cell.Content);
             if (collectAlignments)
@@ -128,7 +125,7 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
         }
     }
 
-    private static string RenderCaption(IElement table, HtmlTagRenderingContext context)
+    private static string? RenderCaption(IElement table, HtmlTagRenderingContext context)
     {
         var caption = table.Children.FirstOrDefault(child => child.LocalName == "caption");
         return caption is null
@@ -136,7 +133,7 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
             : MarkdownFormatting.CollapseWhitespace(context.RenderChildren(caption));
     }
 
-    private static string RenderRow(IEnumerable<string> cells) =>
+    private static string RenderRow(IEnumerable<string?> cells) =>
         $"| {string.Join(" | ", cells.Select(cell => cell ?? Empty))} |";
 
     private static string RenderSeparator(IReadOnlyList<string> alignments, int columnCount) =>
@@ -158,27 +155,24 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
             : 1;
     }
 
-    private static string GetCell(IReadOnlyList<List<string>> rows, int rowIndex, int columnIndex) =>
-        rowIndex < rows.Count && columnIndex < rows[rowIndex].Count ? rows[rowIndex][columnIndex] : null;
-
-    private static void SetCell(List<List<string>> rows, int rowIndex, int columnIndex, string content)
+    private static void SetCell(List<List<string?>> rows, int rowIndex, int columnIndex, string content)
     {
         EnsureRow(rows, rowIndex);
         var cells = rows[rowIndex];
         if (cells.Count <= columnIndex)
         {
-            cells.AddRange(Enumerable.Repeat<string>(null, columnIndex - cells.Count + 1));
+            cells.AddRange(Enumerable.Repeat<string?>(null, columnIndex - cells.Count + 1));
         }
 
         cells[columnIndex] = content;
     }
 
-    private static void EnsureRow(List<List<string>> rows, int rowIndex)
+    private static void EnsureRow(List<List<string?>> rows, int rowIndex)
     {
         if (rows.Count <= rowIndex)
         {
             rows.AddRange(Enumerable.Range(rows.Count, rowIndex - rows.Count + 1)
-                .Select(_ => new List<string>()));
+                .Select(_ => new List<string?>()));
         }
     }
 
@@ -190,18 +184,28 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
         }
     }
 
-    private static IElement FindHeader(IElement table, IReadOnlyCollection<IElement> rows)
-        => table.QuerySelectorAll("thead > tr")
+    // Only the table's own rows are considered: rows of nested tables belong to the cell that contains them, and
+    // searching the whole subtree would make each level of nesting process every row below it. The parser always
+    // places rows within a row group, so rows are never direct children of the table.
+    private static List<IElement> GetOwnRows(IElement table) =>
+        table.Children
+            .Where(child => child.LocalName is "thead" or "tbody" or "tfoot")
+            .SelectMany(group => group.Children)
+            .Where(row => row.LocalName == "tr")
+            .ToList();
+
+    private static IElement? FindHeader(IReadOnlyCollection<IElement> rows)
+        => rows.Where(row => row.ParentElement!.LocalName == "thead")
             .Concat(rows.Where(row => row.Children.Any(cell => cell.LocalName == "th")))
             .FirstOrDefault();
 
-    private static int FindAvailableColumnIndex(List<string> cells)
+    private static int FindAvailableColumnIndex(List<string?> cells)
     {
         return cells.TakeWhile(cell => cell is not null)
             .Count();
     }
 
-    private static int GetSyntheticHeaderRowCount(IElement header) =>
+    private static int GetSyntheticHeaderRowCount(IElement? header) =>
         header is null ? 1 : 0;
 
     private sealed record TableCell(string Content, int ColumnSpan, int RowSpan, string Alignment);

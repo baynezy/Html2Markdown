@@ -31,7 +31,7 @@ public class MarkdownFormattingTests
         // arrange
         var html = "<pre>" + string.Concat(System.Linq.Enumerable.Repeat("<span>", 100_000)) + "x";
         var element = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html)
-            .QuerySelector("pre");
+            .QuerySelector("pre")!;
 
         // act
         var result = MarkdownFormatting.TextContent(element);

@@ -29,7 +29,7 @@ This document contains guidelines that GitHub Copilot should follow when assisti
 * We use the following testing frameworks:
     - xUnit for unit tests
     - NSubstitute for mocking dependencies
-    - AwesomeAssertions for assertions
+    - FluentAssertions for assertions
     - Verify for snapshot testing
     - FsCheck for Property-based testing
 * Copy existing style in nearby files for test method names and capitalisation.
