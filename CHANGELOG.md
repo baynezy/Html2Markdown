@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Removed the SonarCloud S127 loop counter warning from file newline normalisation without changing its behaviour (#924).
+
 ## [9.0.0.26] - 2026-12-21
 
 ### Changed

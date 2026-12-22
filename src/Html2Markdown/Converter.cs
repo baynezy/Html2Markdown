@@ -74,7 +74,8 @@ public class Converter
         var newLine = Environment.NewLine;
         var builder = new StringBuilder(html.Length);
 
-        for (var i = 0; i < html.Length; i++)
+        var i = 0;
+        while (i < html.Length)
         {
             var current = html[i];
             switch (current)
@@ -91,6 +92,8 @@ public class Converter
                     builder.Append(current);
                     break;
             }
+
+            i++;
         }
 
         return builder.ToString();
