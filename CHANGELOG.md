@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Use `List<string>` directly when rendering Markdown table separators to avoid unnecessary interface dispatch (#926).
 - Removed the SonarCloud S127 loop counter warning from file newline normalisation without changing its behaviour (#924).
 - Disabled generation of the Fluent Assertions AI agent skill (`.agents/skills/fluentassertions`) during build and
   removed it from the repository (#928).
