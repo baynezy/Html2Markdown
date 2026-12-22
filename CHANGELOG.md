@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Allow the test AppHost to build with Aspire 17 by enabling its required CLI bundle.
+
 ## [9.0.0.26] - 2026-12-21
 
 ### Changed
