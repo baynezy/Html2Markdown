@@ -10,6 +10,7 @@ public class Converter
     private readonly IReadOnlyCollection<IHtmlTagRenderer> _tagRenderers;
     private readonly bool _convertTables;
     private readonly int _maxDepth;
+    private readonly int _maxAddedTableCells;
 
     /// <summary>
     /// Initialises a new instance of the <see cref="Converter"/> class.
@@ -37,8 +38,15 @@ public class Converter
                 $"{nameof(ConverterOptions.MaxDepth)} must be greater than zero.");
         }
 
+        if (converterOptions.MaxAddedTableCells is < 0 or > ConverterOptions.MaxAddedTableCellsLimit)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), converterOptions.MaxAddedTableCells,
+                $"{nameof(ConverterOptions.MaxAddedTableCells)} must be between 0 and {ConverterOptions.MaxAddedTableCellsLimit}.");
+        }
+
         _convertTables = converterOptions.ConvertTables;
         _maxDepth = converterOptions.MaxDepth;
+        _maxAddedTableCells = converterOptions.MaxAddedTableCells;
     }
 
 	/// <summary>
@@ -66,7 +74,7 @@ public class Converter
 	{
         ArgumentNullException.ThrowIfNull(html);
 
-		return HtmlToMarkdownConverter.Convert(html, _tagRenderers, _convertTables, _maxDepth);
+		return HtmlToMarkdownConverter.Convert(html, _tagRenderers, _convertTables, _maxDepth, _maxAddedTableCells);
 	}
 
     private static string StandardiseWhitespace(string html)

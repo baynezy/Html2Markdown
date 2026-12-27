@@ -7,10 +7,6 @@ namespace Html2Markdown.Renderers;
 
 internal sealed class MarkdownRenderer
 {
-    // Spans and uneven rows let a few bytes of HTML describe an enormous table, so the cells that a conversion adds to
-    // its tables are limited. The allowance is shared, as otherwise many small tables would multiply it.
-    private const int MaxAddedTableCells = 10_000;
-
     private static readonly FrozenDictionary<string, IHtmlTagRenderer> DefaultTagRenderers = BuildDefaults(false);
 
     private static readonly FrozenDictionary<string, IHtmlTagRenderer> DefaultTagRenderersWithTables =
@@ -22,11 +18,13 @@ internal sealed class MarkdownRenderer
     private int _depth;
     private int _peakDepth;
 
-    internal MarkdownRenderer(IEnumerable<IHtmlTagRenderer> customTagRenderers, bool convertTables, int maxDepth)
+    internal MarkdownRenderer(IEnumerable<IHtmlTagRenderer> customTagRenderers, bool convertTables, int maxDepth,
+        int maxAddedTableCells)
     {
         ArgumentNullException.ThrowIfNull(customTagRenderers);
 
         _maxDepth = maxDepth;
+        RemainingAddedTableCells = maxAddedTableCells;
 
         var defaults = convertTables ? DefaultTagRenderersWithTables : DefaultTagRenderers;
         Dictionary<string, IHtmlTagRenderer>? overriddenTagRenderers = null;
@@ -49,10 +47,12 @@ internal sealed class MarkdownRenderer
         _tagRenderers = overriddenTagRenderers ?? (IReadOnlyDictionary<string, IHtmlTagRenderer>) defaults;
     }
 
+    // Spans and uneven rows let a few bytes of HTML describe an enormous table, so the cells that a conversion adds to
+    // its tables are limited. The allowance is shared, as otherwise many small tables would multiply it.
     /// <summary>
     /// Gets the number of cells, beyond those in the HTML, that tables may still add during this conversion.
     /// </summary>
-    internal long RemainingAddedTableCells { get; private set; } = MaxAddedTableCells;
+    internal long RemainingAddedTableCells { get; private set; }
 
     /// <summary>
     /// Deducts the cells that a converted table added from <see cref="RemainingAddedTableCells"/>.
