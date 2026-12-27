@@ -109,6 +109,101 @@ public class NestingDepthTests
     }
 
     [Theory]
+    [InlineData("em")]
+    [InlineData("i")]
+    [InlineData("strong")]
+    [InlineData("b")]
+    public void Convert_WhenInlineTagsAreDeeplyNestedInABlockquoteParagraph_ThenThrowsHtmlNestingTooDeepException(
+        string tagName)
+    {
+        // arrange
+        Converter converter = new();
+
+        // act
+        var action = () => converter.Convert($"<blockquote><p>{Nest(tagName, AttackDepth, "x")}");
+
+        // assert
+        action.Should()
+            .Throw<HtmlNestingTooDeepException>()
+            .Which.MaxDepth.Should()
+            .Be(ConverterOptions.DefaultMaxDepth);
+    }
+
+    // The hard line breaks make the blockquote renderer return the paragraph as it rendered it itself, so only the
+    // depth counted by that renderer can reject the input.
+    [Theory]
+    [InlineData("em")]
+    [InlineData("i")]
+    [InlineData("strong")]
+    [InlineData("b")]
+    public void Convert_WhenInlineTagsInABlockquoteParagraphExceedMaxDepth_ThenThrowsHtmlNestingTooDeepException(
+        string tagName)
+    {
+        // arrange
+        Converter converter = new(options => options.MaxDepth = 10);
+
+        // act
+        var action = () => converter.Convert($"<blockquote><p>a<br>b<br>{Nest(tagName, 10, "x")}");
+
+        // assert
+        action.Should()
+            .Throw<HtmlNestingTooDeepException>()
+            .Which.MaxDepth.Should()
+            .Be(10);
+    }
+
+    [Theory]
+    [InlineData("em")]
+    [InlineData("i")]
+    [InlineData("strong")]
+    [InlineData("b")]
+    public void Convert_WhenInlineTagsInABlockquoteParagraphEqualMaxDepth_ThenConverts(string tagName)
+    {
+        // arrange
+        Converter converter = new(options => options.MaxDepth = 10);
+
+        // act
+        var markdown = converter.Convert($"<blockquote><p>a<br>b<br>{Nest(tagName, 9, "x")}");
+
+        // assert
+        markdown.Should()
+            .StartWith("> a")
+            .And.Contain("x");
+    }
+
+    [Fact]
+    public void Convert_WhenManyInlineSiblingsAreInABlockquoteParagraph_ThenSiblingsDoNotCountTowardsTheDepth()
+    {
+        // arrange
+        Converter converter = new(options => options.MaxDepth = 3);
+        var siblings = string.Concat(Enumerable.Repeat("<em>x</em><strong>y</strong>", 100));
+
+        // act
+        var markdown = converter.Convert($"<blockquote><p>a<br>b<br>{siblings}</p></blockquote>");
+
+        // assert
+        markdown.Should()
+            .EndWith("_x_**y**");
+    }
+
+    [Fact]
+    public void Convert_WhenInlineTagsInABlockquoteParagraphExhaustTheStackBeforeMaxDepth_ThenThrowsHtmlNestingTooDeepException()
+    {
+        // arrange
+        Converter converter = new(options => options.MaxDepth = int.MaxValue);
+        var html = $"<blockquote><p>{Nest("em", AttackDepth, "x")}";
+
+        // act
+        var caught = ConvertOnSmallStack(converter, html);
+
+        // assert
+        caught.Should()
+            .BeOfType<HtmlNestingTooDeepException>()
+            .Which.InnerException.Should()
+            .BeOfType<InsufficientExecutionStackException>();
+    }
+
+    [Theory]
     [InlineData("<ul><li>")]
     [InlineData("<ol><li>")]
     [InlineData("<ul>")]

@@ -65,13 +65,21 @@ public sealed class BlockquoteTagRenderer : AbstractRenderer, IHtmlTagRenderer
         return node switch
         {
             IText text => text.Data,
-            IElement {LocalName: "em" or "i"} element =>
-                MarkdownFormatting.Wrap(RenderBlockquoteChildren(element, context), "_"),
-            IElement {LocalName: "strong" or "b"} element =>
-                MarkdownFormatting.Wrap(RenderBlockquoteChildren(element, context), "**"),
+            IElement {LocalName: "em" or "i"} element => RenderBlockquoteInlineWrapped(element, context, "_"),
+            IElement {LocalName: "strong" or "b"} element => RenderBlockquoteInlineWrapped(element, context, "**"),
             IElement {LocalName: "br"} => RenderLineBreak(),
             IElement element => context.RenderWithDefaultContext(element),
             _ => string.Empty
         };
+    }
+
+    // Inline tags are rendered directly rather than through the renderer, so each descent must be counted here to stop
+    // deeply nested inline tags from bypassing the nesting depth limit.
+    private static string RenderBlockquoteInlineWrapped(IElement element, HtmlTagRenderingContext context,
+        string marker)
+    {
+        using var nesting = context.EnterNestedElement();
+
+        return MarkdownFormatting.Wrap(RenderBlockquoteChildren(element, context), marker);
     }
 }
