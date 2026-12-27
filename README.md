@@ -117,6 +117,12 @@ Tables without a header use an empty synthetic header, and captions are emitted
 after the table. Tables with multiline cell content remain raw HTML because they
 cannot be represented safely as a Markdown table.
 
+To protect the host process from tables that are small in HTML but enormous when
+expanded, one conversion adds at most 10,000 empty cells for spans and for rows
+that are shorter than the widest one. A table that needs more than remains of
+this allowance is kept as raw HTML. Cells that are present in the HTML do not
+count, so large tables are still converted.
+
 ### Nesting depth
 
 To protect the host process from running out of stack space, elements may be

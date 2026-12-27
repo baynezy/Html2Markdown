@@ -578,11 +578,226 @@ public class MarkdownTableRendererTests
             .BeEmpty();
     }
 
+    [Fact]
+    public void Convert_WhenRowSpansLeaveGapsInTheNextRow_ThenFillsTheGapsFromTheLeft()
+    {
+        // arrange
+        var converter = CreateTableConverter();
+
+        // act
+        var markdown = converter.Convert("""
+                                         <table>
+                                             <tr><th>A</th><th rowspan="2">B</th><th>C</th><th rowspan="2">D</th></tr>
+                                             <tr><td>First</td><td>Second</td><td>Third</td></tr>
+                                         </table>
+                                         """);
+
+        // assert
+        markdown.Should()
+            .Be(NormaliseLineEndings("""
+                | A | B | C | D |  |
+                | --- | --- | --- | --- | --- |
+                | First |  | Second |  | Third |
+                """));
+    }
+
+    [Theory]
+    [InlineData("colspan")]
+    [InlineData("rowspan")]
+    public void Convert_WhenASpanAddsExactlyTheMaximumNumberOfCells_ThenConvertsTheTable(string attributeName)
+    {
+        // arrange
+        var converter = CreateTableConverter();
+
+        // act
+        var markdown = converter.Convert($"<table><tr><td {attributeName}={MaximumAddedCells + 1}>x</td></tr></table>");
+
+        // assert
+        markdown.Should()
+            .StartWith("|")
+            .And.Contain("| x |");
+    }
+
+    [Theory]
+    [InlineData("colspan=\"10002\"")]
+    [InlineData("rowspan=\"10002\"")]
+    [InlineData("colspan=\"200\" rowspan=\"200\"")]
+    [InlineData("colspan=\"1000\" rowspan=\"65534\"")]
+    [InlineData("colspan=\"2147483647\"")]
+    [InlineData("rowspan=\"2147483647\"")]
+    [InlineData("colspan=\"2147483647\" rowspan=\"2147483647\"")]
+    public void Convert_WhenSpansAddTooManyCells_ThenPreservesTheTableAsRawHtml(string spans)
+    {
+        // arrange
+        var converter = CreateTableConverter();
+        var html = $"<table><tbody><tr><td {spans}>x</td></tr></tbody></table>";
+
+        // act
+        var markdown = converter.Convert(html);
+
+        // assert
+        markdown.Should()
+            .Be(html);
+    }
+
+    [Theory]
+    [InlineData(100, 100, true)]
+    [InlineData(73, 137, false)]
+    public void Convert_WhenUnevenRowsNeedPadding_ThenConvertsOnlyWithinTheMaximumNumberOfAddedCells(
+        int cellCount, int emptyRowCount, bool isConverted)
+    {
+        // arrange
+        var converter = CreateTableConverter();
+        var html = $"<table><tbody><tr>{Repeat("<td>x</td>", cellCount)}</tr>{Repeat("<tr></tr>", emptyRowCount)}</tbody></table>";
+
+        // act
+        var markdown = converter.Convert(html);
+
+        // assert
+        markdown.StartsWith('|')
+            .Should()
+            .Be(isConverted);
+        (markdown == html).Should()
+            .Be(!isConverted);
+    }
+
+    [Fact]
+    public void Convert_WhenARowSpanAfterManyCellsLeavesTooManyGaps_ThenPreservesTheTableAsRawHtml()
+    {
+        // arrange
+        var converter = CreateTableConverter();
+        var html = $"<table><tbody><tr>{Repeat("<td>x</td>", 2000)}<td rowspan=\"6\">y</td></tr></tbody></table>";
+
+        // act
+        var markdown = converter.Convert(html);
+
+        // assert
+        markdown.Should()
+            .Be(html);
+    }
+
+    [Fact]
+    public void Convert_WhenOverlappingSpansCoverTooManyCells_ThenPreservesTheTableAsRawHtml()
+    {
+        // arrange
+        var converter = CreateTableConverter();
+        // Each row starts its large span one column further left, so the spans overlap within a grid of 59 by 100.
+        var rows = string.Concat(Enumerable.Range(0, 20)
+            .Select(index => $"<tr><td colspan=\"{50 - index}\">x</td><td colspan=\"50\" rowspan=\"40\">y</td></tr>"));
+        var html = $"<table><tbody>{rows}</tbody></table>";
+
+        // act
+        var markdown = converter.Convert(html);
+
+        // assert
+        markdown.Should()
+            .Be(html);
+    }
+
+    [Fact]
+    public void Convert_WhenTablesTogetherAddTooManyCells_ThenPreservesOnlyTheTablesThatDoNotFit()
+    {
+        // arrange
+        var converter = CreateTableConverter();
+
+        // act
+        var markdown = converter.Convert(
+            CreateSpannedTable("first", 6001) + CreateSpannedTable("second", 4002) + CreateSpannedTable("third", 4001)
+            + CreateSpannedTable("fourth", 2));
+
+        // assert
+        markdown.Should()
+            .Contain("| first |")
+            .And.Contain(CreateSpannedTable("second", 4002))
+            .And.Contain("| third |")
+            .And.Contain(CreateSpannedTable("fourth", 2));
+    }
+
+    [Fact]
+    public void Convert_WhenTheConverterIsReused_ThenEachConversionMayAddTheMaximumNumberOfCells()
+    {
+        // arrange
+        var converter = CreateTableConverter();
+        var html = CreateSpannedTable("x", MaximumAddedCells + 1);
+        var first = converter.Convert(html);
+
+        // act
+        var second = converter.Convert(html);
+
+        // assert
+        second.Should()
+            .StartWith("|")
+            .And.Be(first);
+    }
+
+    [Theory]
+    [InlineData(1, 10_002)]
+    [InlineData(150, 100)]
+    public void Convert_WhenALargeTableNeedsNoAddedCells_ThenConvertsTheTable(int rowCount, int columnCount)
+    {
+        // arrange
+        var converter = CreateTableConverter();
+        var row = $"<tr>{Repeat("<td>x</td>", columnCount)}</tr>";
+
+        // act
+        var markdown = converter.Convert($"<table>{Repeat(row, rowCount)}</table>");
+
+        // assert
+        markdown.Should()
+            .StartWith("|");
+        markdown.Count(character => character == 'x')
+            .Should()
+            .Be(rowCount * columnCount);
+    }
+
+    [Fact]
+    public void Convert_WhenABlockquoteRendersATableRepeatedly_ThenCountsItsAddedCellsOnce()
+    {
+        // arrange
+        var converter = CreateTableConverter();
+
+        // act
+        var markdown = converter.Convert($"<blockquote><p>{CreateSpannedTable("x", 6001)}</p></blockquote>");
+
+        // assert
+        markdown.Should()
+            .Contain("| x |")
+            .And.NotContain("<table>");
+    }
+
+    [Fact]
+    public void Convert_WhenARowHasManyCells_ThenConvertsWithinTimeLimit()
+    {
+        // arrange
+        var converter = CreateTableConverter();
+        var html = $"<table><tr>{Repeat("<td>x", 100_000)}</table>";
+        var stopwatch = Stopwatch.StartNew();
+
+        // act
+        var markdown = converter.Convert(html);
+        stopwatch.Stop();
+
+        // assert
+        markdown.Should()
+            .StartWith("|");
+        stopwatch.Elapsed.Should()
+            .BeLessThan(TimeSpan.FromSeconds(5));
+    }
+
+    // The number of cells that one conversion may add for spans and padding.
+    private const int MaximumAddedCells = 10_000;
+
     // Close to the deepest nesting of this shape that the default options accept, as the parser caps its depth at 512.
     private const int MaximumNestedTableLevels = 120;
 
     private static Converter CreateTableConverter() =>
         new(options => options.TagRenderers.Add(new MarkdownTableTagRenderer()));
+
+    private static string CreateSpannedTable(string content, int columnSpan) =>
+        $"<table><tbody><tr><td colspan=\"{columnSpan}\">{content}</td></tr></tbody></table>";
+
+    private static string Repeat(string value, int count) =>
+        string.Concat(Enumerable.Repeat(value, count));
 
     private static string NormaliseLineEndings(string value) =>
         value.ReplaceLineEndings(Environment.NewLine);
