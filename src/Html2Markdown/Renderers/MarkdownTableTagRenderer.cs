@@ -136,7 +136,7 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
     private static string RenderRow(IEnumerable<string?> cells) =>
         $"| {string.Join(" | ", cells.Select(cell => cell ?? Empty))} |";
 
-    private static string RenderSeparator(IReadOnlyList<string> alignments, int columnCount) =>
+    private static string RenderSeparator(List<string> alignments, int columnCount) =>
         $"| {string.Join(" | ", Enumerable.Range(0, columnCount).Select(index => RenderAlignment(alignments[index])))} |";
 
     private static string RenderAlignment(string alignment) =>
