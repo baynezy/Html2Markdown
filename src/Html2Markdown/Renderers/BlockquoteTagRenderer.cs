@@ -82,6 +82,6 @@ public sealed class BlockquoteTagRenderer : AbstractRenderer, IHtmlTagRenderer
     {
         using var nesting = context.EnterNestedElement();
 
-        return MarkdownFormatting.Wrap(RenderBlockquoteChildren(element, context), marker);
+        return Wrap(RenderBlockquoteChildren(element, context), context, marker);
     }
 }

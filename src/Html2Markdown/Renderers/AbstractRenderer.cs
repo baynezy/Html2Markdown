@@ -29,7 +29,16 @@ public abstract class AbstractRenderer
     /// <param name="marker">The Markdown marker to wrap the content with.</param>
     /// <returns>The rendered Markdown string.</returns>
     protected static string RenderWrapped(IElement element, HtmlTagRenderingContext context, string marker) =>
-        MarkdownFormatting.Wrap(context.RenderChildren(element), marker);
+        Wrap(context.RenderChildren(element), context, marker);
+
+    // Every wrapped element around the text copies it again, so each copy counts towards the limit on nested text.
+    private protected static string Wrap(string content, HtmlTagRenderingContext context, string marker)
+    {
+        var markdown = MarkdownFormatting.Wrap(content, marker);
+        context.UseNestedText(markdown.Length);
+
+        return markdown;
+    }
 
     /// <summary>
     /// Renders a line break in Markdown, represented by two spaces followed by a newline.

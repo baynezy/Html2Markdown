@@ -7,11 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.1.0.27] - 2026-12-27
+
 ### Added
 
 - `ConverterOptions.MaxAddedTableCells` (default 10,000, at most 100,000) to configure how many cells that are not in the
   HTML one conversion may add to its tables. A value outside the range 0 to 100,000 throws an
   `ArgumentOutOfRangeException` when the `Converter` is constructed (#942).
+
+### Security
+
+- Fixed nested blockquotes, and nested tables when `ConverterOptions.ConvertTables` is enabled, retaining memory that
+  grows with the square of their depth, which let a document of about 11 KB use about 1 GB. The text that one conversion
+  retains is now limited, and exceeding the limit throws an `HtmlNestingTooDeepException`. The Markdown output of other
+  documents is unchanged (GHSA-4xjg-9jm9-h85v).
+- Fixed deeply nested lists with many items copying their text again at every level, which let a document of about 29 KB
+  allocate 48 GB in total and occupy a CPU core for over 10 seconds. Nested lists are now written once, and their
+  indentation counts towards the same limit on nested text. The Markdown output of other documents is unchanged
+  (GHSA-mqmr-9h39-hpj2).
+- Fixed unclosed formatting tags, such as `<b>`, multiplying the size of the document, which let about 21 KB of HTML use
+  1.3 GB of memory and occupy a CPU core for over 10 seconds. The parser repeats such tags in every later paragraph.
+  `Convert` now throws an `HtmlNestingTooDeepException` when parsing would use too much memory, or when nested
+  formatting would repeat too much text. The Markdown output of other documents is unchanged (GHSA-8g2x-5ffq-vcch).
 
 ### Changed
 
@@ -24,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Allow the test AppHost to build with Aspire 17 by enabling its required CLI bundle.
+- An `<li>` that is not inside a list no longer makes the conversion throw an `ArgumentOutOfRangeException`. It is now
+  rendered as an unindented bullet.
 
 ## [9.0.3.48] - 2026-12-27
 
@@ -701,7 +720,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.0.1] - 2013-07-04
 
-[unreleased]: https://github.com/baynezy/Html2Markdown/compare/9.0.3.48...HEAD
+[unreleased]: https://github.com/baynezy/Html2Markdown/compare/9.1.0.27...HEAD
+[9.1.0.27]: https://github.com/baynezy/Html2Markdown/compare/9.0.3.48...9.1.0.27
 [9.0.3.48]: https://github.com/baynezy/Html2Markdown/compare/9.0.2.46...9.0.3.48
 [9.0.2.46]: https://github.com/baynezy/Html2Markdown/compare/9.0.1.44...9.0.2.46
 [9.0.1.44]: https://github.com/baynezy/Html2Markdown/compare/9.0.0.26...9.0.1.44

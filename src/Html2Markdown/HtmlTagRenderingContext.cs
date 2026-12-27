@@ -60,6 +60,10 @@ public sealed class HtmlTagRenderingContext
 
     internal void UseAddedTableCells(long count) => _renderer.UseAddedTableCells(count);
 
+    internal int Depth => _renderer.Depth;
+
+    internal void UseNestedText(long count) => _renderer.UseNestedText(count);
+
     internal string RenderOnce(IElement element, Func<string> render) =>
         _renderer.RenderOnce(element, _context, render);
 
