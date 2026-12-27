@@ -233,6 +233,26 @@ public class ListRendererTests
             .BeLessThan(TimeSpan.FromSeconds(2));
     }
 
+    [Theory]
+    [InlineData("<li>x", "*   x")]
+    [InlineData("<blockquote><li>x</li></blockquote>", "> *   x")]
+    [InlineData("<table><tr><th><li>x</li></th></tr></table>", "| * x |\n| --- |")]
+    [InlineData("<li>x</li><li>y</li>", "*   x\n*   y")]
+    [InlineData("<li>x<ul><li>y</li></ul></li>", "*   x\n\n*   y")]
+    public void Convert_WhenAListItemIsOutsideAList_ThenRendersItWithoutIndentation(string html, string expected)
+    {
+        // arrange
+        Converter converter = new(options => options.ConvertTables = true);
+
+        // act
+        var markdown = converter.Convert(html);
+
+        // assert
+        markdown.ReplaceLineEndings("\n")
+            .Should()
+            .Be(expected);
+    }
+
     // Close to the deepest nesting of this shape that the default options accept, as the parser caps its depth at 512.
     private const int MaximumInlineNestedListLevels = 160;
 

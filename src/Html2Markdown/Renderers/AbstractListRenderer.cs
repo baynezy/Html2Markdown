@@ -111,7 +111,8 @@ public abstract class AbstractListRenderer : AbstractRenderer
         StringBuilder builder = new();
         if (item.Length > 0)
         {
-            builder.Append(' ', (context.ListDepth - 1) * 4);
+            // A list item can be outside any list, in which case the list depth is zero.
+            builder.Append(' ', Math.Max(0, context.ListDepth - 1) * 4);
             builder.Append(prefix);
             builder.Append(item);
         }

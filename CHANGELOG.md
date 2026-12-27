@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Allow the test AppHost to build with Aspire 17 by enabling its required CLI bundle.
+- An `<li>` that is not inside a list no longer makes the conversion throw an `ArgumentOutOfRangeException`. It is now
+  rendered as an unindented bullet.
 
 ## [9.0.3.48] - 2026-12-27
 
