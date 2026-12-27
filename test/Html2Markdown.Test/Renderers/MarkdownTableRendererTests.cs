@@ -567,7 +567,7 @@ public class MarkdownTableRendererTests
         var table = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html)
             .QuerySelector("table")!;
         HtmlTagRenderingContext context = new(
-            new MarkdownRenderer([], true, ConverterOptions.DefaultMaxDepth),
+            new MarkdownRenderer([], true, ConverterOptions.DefaultMaxDepth, ConverterOptions.DefaultMaxAddedTableCells),
             ConversionContext.Default);
 
         // act
@@ -765,6 +765,26 @@ public class MarkdownTableRendererTests
             .And.NotContain("<table>");
     }
 
+    // Each table fits within the limit on its own, so only their combined size can exceed it.
+    [Fact]
+    public void RenderChildren_WhenNestedTablesTogetherExceedTheNestedTextLimit_ThenThrowsHtmlNestingTooDeepException()
+    {
+        // arrange
+        const string html =
+            "<table><tbody><tr><td><table><tbody><tr><td>x</td></tr></tbody></table></td></tr></tbody></table>";
+        var body = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html)
+            .Body!;
+        MarkdownRenderer sut = new([], true, ConverterOptions.DefaultMaxDepth,
+            ConverterOptions.DefaultMaxAddedTableCells, html.Length);
+
+        // act
+        var action = () => sut.RenderChildren(body, ConversionContext.Default);
+
+        // assert
+        action.Should()
+            .Throw<HtmlNestingTooDeepException>();
+    }
+
     [Fact]
     public void Convert_WhenARowHasManyCells_ThenConvertsWithinTimeLimit()
     {
@@ -784,7 +804,111 @@ public class MarkdownTableRendererTests
             .BeLessThan(TimeSpan.FromSeconds(5));
     }
 
-    // The number of cells that one conversion may add for spans and padding.
+    [Fact]
+    public void MaxAddedTableCells_WhenNotSet_ThenDefaultsToTenThousand()
+    {
+        // arrange
+        ConverterOptions options = new();
+
+        // act
+        var maxAddedTableCells = options.MaxAddedTableCells;
+
+        // assert
+        maxAddedTableCells.Should()
+            .Be(10_000);
+        ConverterOptions.DefaultMaxAddedTableCells.Should()
+            .Be(10_000);
+        ConverterOptions.MaxAddedTableCellsLimit.Should()
+            .Be(100_000);
+    }
+
+    [Theory]
+    [InlineData(int.MinValue)]
+    [InlineData(-1)]
+    [InlineData(100_001)]
+    [InlineData(int.MaxValue)]
+    public void Constructor_WhenMaxAddedTableCellsIsOutOfRange_ThenThrowsArgumentOutOfRangeException(
+        int maxAddedTableCells)
+    {
+        // arrange
+        Action<ConverterOptions> options = converterOptions =>
+            converterOptions.MaxAddedTableCells = maxAddedTableCells;
+
+        // act
+        Action action = () => _ = new Converter(options);
+
+        // assert
+        var exception = action.Should()
+            .Throw<ArgumentOutOfRangeException>()
+            .WithParameterName("options")
+            .WithMessage("MaxAddedTableCells must be between 0 and 100000.*")
+            .Which;
+        exception.ActualValue.Should()
+            .Be(maxAddedTableCells);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    [InlineData(100_000)]
+    public void Convert_WhenMaxAddedTableCellsIsSet_ThenConvertsOnlyTablesWithinTheLimit(int maxAddedTableCells)
+    {
+        // arrange
+        var converter = CreateTableConverter(maxAddedTableCells);
+        var tableAtTheLimit = CreateSpannedTable("x", maxAddedTableCells + 1);
+        var tableOverTheLimit = CreateSpannedTable("x", maxAddedTableCells + 2);
+
+        // act
+        var converted = converter.Convert(tableAtTheLimit);
+        var preserved = converter.Convert(tableOverTheLimit);
+
+        // assert
+        converted.Should()
+            .StartWith("|")
+            .And.Contain("| x |");
+        preserved.Should()
+            .Be(tableOverTheLimit);
+    }
+
+    [Fact]
+    public void Convert_WhenMaxAddedTableCellsIsSetWithATableRendererAdded_ThenAppliesTheLimit()
+    {
+        // arrange
+        Converter converter = new(options =>
+        {
+            options.TagRenderers.Add(new MarkdownTableTagRenderer());
+            options.MaxAddedTableCells = 5;
+        });
+        var html = CreateSpannedTable("x", 7);
+
+        // act
+        var markdown = converter.Convert(html);
+
+        // assert
+        markdown.Should()
+            .Be(html);
+    }
+
+    [Fact]
+    public void Convert_WhenMaxAddedTableCellsIsSet_ThenTablesInOneConversionShareTheLimit()
+    {
+        // arrange
+        var converter = CreateTableConverter(5);
+        var html = CreateSpannedTable("first", 5) + CreateSpannedTable("second", 3) + CreateSpannedTable("third", 2);
+        var first = converter.Convert(html);
+
+        // act
+        var second = converter.Convert(html);
+
+        // assert
+        second.Should()
+            .Contain("| first |")
+            .And.Contain(CreateSpannedTable("second", 3))
+            .And.Contain("| third |")
+            .And.Be(first);
+    }
+
+    // The number of cells that one conversion may add by default for spans and padding.
     private const int MaximumAddedCells = 10_000;
 
     // Close to the deepest nesting of this shape that the default options accept, as the parser caps its depth at 512.
@@ -792,6 +916,13 @@ public class MarkdownTableRendererTests
 
     private static Converter CreateTableConverter() =>
         new(options => options.TagRenderers.Add(new MarkdownTableTagRenderer()));
+
+    private static Converter CreateTableConverter(int maxAddedTableCells) =>
+        new(options =>
+        {
+            options.ConvertTables = true;
+            options.MaxAddedTableCells = maxAddedTableCells;
+        });
 
     private static string CreateSpannedTable(string content, int columnSpan) =>
         $"<table><tbody><tr><td colspan=\"{columnSpan}\">{content}</td></tr></tbody></table>";

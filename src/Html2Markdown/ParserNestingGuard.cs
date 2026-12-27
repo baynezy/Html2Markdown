@@ -6,7 +6,7 @@ using AngleSharp.Text;
 namespace Html2Markdown;
 
 /// <summary>
-/// Stops the HTML parser from overflowing the stack on maliciously nested input.
+/// Stops the HTML parser from overflowing the stack or allocating too much memory on malicious input.
 /// </summary>
 /// <remarks>
 /// After a <c>&lt;pre&gt;</c> or <c>&lt;listing&gt;</c> start tag, AngleSharp reads the next token and dispatches it
@@ -22,6 +22,12 @@ namespace Html2Markdown;
 /// Every other reprocessing path re-dispatches the same token a bounded number of times, which is why the guard
 /// only watches these two tags. Repeat the audit when upgrading AngleSharp.
 /// </para>
+/// <para>
+/// The parser also reopens formatting tags that are not closed, such as <c>&lt;b&gt;</c>, in every later paragraph, so
+/// a small document can describe millions of elements. AngleSharp does not report the elements that it reopens
+/// (<c>HtmlParserOptions.OnCreated</c> is not called for them), so the guard limits the memory that the thread allocates
+/// while it parses. That relies on parsing being synchronous, like the thread-static state.
+/// </para>
 /// </remarks>
 internal static class ParserNestingGuard
 {
@@ -30,14 +36,24 @@ internal static class ParserNestingGuard
     /// </summary>
     internal const int UnguardedTagLimit = 32;
 
+    /// <summary>
+    /// The number of bytes that parsing may allocate for any document, however short its HTML is.
+    /// </summary>
+    internal const long MinAllocationLimit = 64 * 1024 * 1024;
+
+    // Parsing ordinary HTML allocates up to about 100 bytes per character, even if it consists of tiny elements.
+    private const long AllocatedBytesPerHtmlCharacter = 500;
+
     [ThreadStatic] private static int _maxDepth;
 
     [ThreadStatic] private static int _adjacentRun;
 
+    [ThreadStatic] private static long _allocationLimit;
+
     /// <summary>
     /// Determines whether the HTML could contain a run of adjacent <c>&lt;pre&gt;</c> or <c>&lt;listing&gt;</c> start
-    /// tags that is either unsafe to parse or longer than <paramref name="maxDepth"/>. Watching every token has a
-    /// measurable cost, so the guard is only used for input that contains enough candidate tags to matter.
+    /// tags that is either unsafe to parse or longer than <paramref name="maxDepth"/>, or formatting tags that the parser
+    /// has to reopen. Watching every token has a measurable cost, so the guard is only used for input that needs it.
     /// </summary>
     internal static bool IsRequired(string html, int maxDepth)
     {
@@ -45,11 +61,18 @@ internal static class ParserNestingGuard
         var count = CountOccurrences(html, "<pre", 0, limit);
         count = CountOccurrences(html, "<listing", count, limit);
 
-        return count > limit;
+        return count > limit || FormattingTagScanner.MayReopenTags(html);
     }
 
-    internal static void Begin(int maxDepth)
+    /// <summary>
+    /// Gets the number of bytes that parsing HTML with the supplied length may allocate.
+    /// </summary>
+    internal static long GetMaxAllocatedBytes(int htmlLength) =>
+        Math.Max(MinAllocationLimit, htmlLength * AllocatedBytesPerHtmlCharacter);
+
+    internal static void Begin(int maxDepth, long maxAllocatedBytes)
     {
+        _allocationLimit = GC.GetAllocatedBytesForCurrentThread() + maxAllocatedBytes;
         _maxDepth = maxDepth;
         _adjacentRun = 0;
     }
@@ -59,6 +82,11 @@ internal static class ParserNestingGuard
         if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
         {
             throw new HtmlNestingTooDeepException(_maxDepth, new InsufficientExecutionStackException());
+        }
+
+        if (GC.GetAllocatedBytesForCurrentThread() > _allocationLimit)
+        {
+            throw HtmlNestingTooDeepException.ForTooManyElements(_maxDepth);
         }
 
         if (token.Type != HtmlTokenType.StartTag || token.Name is not ("pre" or "listing"))

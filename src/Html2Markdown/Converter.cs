@@ -10,6 +10,7 @@ public class Converter
     private readonly IReadOnlyCollection<IHtmlTagRenderer> _tagRenderers;
     private readonly bool _convertTables;
     private readonly int _maxDepth;
+    private readonly int _maxAddedTableCells;
 
     /// <summary>
     /// Initialises a new instance of the <see cref="Converter"/> class.
@@ -37,8 +38,15 @@ public class Converter
                 $"{nameof(ConverterOptions.MaxDepth)} must be greater than zero.");
         }
 
+        if (converterOptions.MaxAddedTableCells is < 0 or > ConverterOptions.MaxAddedTableCellsLimit)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), converterOptions.MaxAddedTableCells,
+                $"{nameof(ConverterOptions.MaxAddedTableCells)} must be between 0 and {ConverterOptions.MaxAddedTableCellsLimit}.");
+        }
+
         _convertTables = converterOptions.ConvertTables;
         _maxDepth = converterOptions.MaxDepth;
+        _maxAddedTableCells = converterOptions.MaxAddedTableCells;
     }
 
 	/// <summary>
@@ -46,7 +54,7 @@ public class Converter
 	/// </summary>
 	/// <param name="path">The path to the file which is being converted</param>
 	/// <returns>A Markdown representation of the passed in HTML</returns>
-	/// <exception cref="HtmlNestingTooDeepException">The HTML is nested more deeply than <see cref="ConverterOptions.MaxDepth"/> allows.</exception>
+	/// <exception cref="HtmlNestingTooDeepException">The HTML is nested more deeply than <see cref="ConverterOptions.MaxDepth"/> allows, or its nested content produces too much text.</exception>
 	public string ConvertFile(string path)
 	{
 		using var stream = new FileStream(path, FileMode.Open);
@@ -61,12 +69,12 @@ public class Converter
 	/// </summary>
 	/// <param name="html">The HTML string you wish to convert</param>
 	/// <returns>A Markdown representation of the passed in HTML</returns>
-	/// <exception cref="HtmlNestingTooDeepException">The HTML is nested more deeply than <see cref="ConverterOptions.MaxDepth"/> allows.</exception>
+	/// <exception cref="HtmlNestingTooDeepException">The HTML is nested more deeply than <see cref="ConverterOptions.MaxDepth"/> allows, or its nested content produces too much text.</exception>
 	public string Convert(string html)
 	{
         ArgumentNullException.ThrowIfNull(html);
 
-		return HtmlToMarkdownConverter.Convert(html, _tagRenderers, _convertTables, _maxDepth);
+		return HtmlToMarkdownConverter.Convert(html, _tagRenderers, _convertTables, _maxDepth, _maxAddedTableCells);
 	}
 
     private static string StandardiseWhitespace(string html)
@@ -74,7 +82,8 @@ public class Converter
         var newLine = Environment.NewLine;
         var builder = new StringBuilder(html.Length);
 
-        for (var i = 0; i < html.Length; i++)
+        var i = 0;
+        while (i < html.Length)
         {
             var current = html[i];
             switch (current)
@@ -91,6 +100,8 @@ public class Converter
                     builder.Append(current);
                     break;
             }
+
+            i++;
         }
 
         return builder.ToString();

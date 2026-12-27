@@ -3,6 +3,7 @@
     <PropertyGroup>
         <Nullable>enable</Nullable>
         <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+        <FluentAssertionsSkill>false</FluentAssertionsSkill>
     </PropertyGroup>
 
 </Project>

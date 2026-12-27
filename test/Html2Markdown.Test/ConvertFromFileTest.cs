@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Reflection;
 
 namespace Html2Markdown.Test;
 
@@ -43,6 +45,28 @@ public class ConvertFromFileTest
                 File.Delete(tempPath);
             }
         }
+    }
+
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("plain", "plain")]
+    [InlineData("\r\n", "\n")]
+    [InlineData("\r", "\n")]
+    [InlineData("\n", "\n")]
+    [InlineData("a\r\nb\rc\nd", "a\nb\nc\nd")]
+    [InlineData("\r\n\r\n\r\nx\r", "\n\n\nx\n")]
+    [InlineData("\r\r\n\n", "\n\n\n")]
+    public void StandardiseWhitespace_WhenLineEndingsVary_ThenUsesEnvironmentNewLine(string html, string expected)
+    {
+        // arrange
+        var method = typeof(Converter).GetMethod("StandardiseWhitespace", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+        // act
+        var result = method.Invoke(null, [html]);
+
+        // assert
+        result.Should()
+            .Be(expected.Replace("\n", Environment.NewLine));
     }
 
     private static string TestPath()

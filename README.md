@@ -118,10 +118,24 @@ after the table. Tables with multiline cell content remain raw HTML because they
 cannot be represented safely as a Markdown table.
 
 To protect the host process from tables that are small in HTML but enormous when
-expanded, one conversion adds at most 10,000 empty cells for spans and for rows
-that are shorter than the widest one. A table that needs more than remains of
-this allowance is kept as raw HTML. Cells that are present in the HTML do not
-count, so large tables are still converted.
+expanded, one conversion adds at most `ConverterOptions.MaxAddedTableCells` empty
+cells (10,000 by default) for spans and for rows that are shorter than the widest
+one. A table that needs more than remains of this allowance is kept as raw HTML.
+Cells that are present in the HTML do not count, so large tables are still
+converted.
+
+```csharp
+var converter = new Converter(options =>
+{
+    options.ConvertTables = true;
+    options.MaxAddedTableCells = 50_000;
+});
+```
+
+The value must be between 0 and 100,000, otherwise the `Converter` constructor
+throws an `ArgumentOutOfRangeException`. Use 0 to convert only tables that need no
+added cells. A higher value lets untrusted HTML use more memory, so raise it only
+if you need to convert tables with unusually large spans.
 
 ### Nesting depth
 
@@ -131,7 +145,16 @@ Deeper HTML, or HTML that would exhaust the available stack space, causes
 `Convert` to throw an `HtmlNestingTooDeepException`. Catch it when converting
 untrusted HTML, and raise the limit only if you need to convert unusually deep
 documents. The HTML parser is also protected against input that would otherwise
-overflow its stack, and such input fails the same way:
+overflow its stack, and such input fails the same way.
+
+`Convert` throws the same exception when nested content, such as blockquotes with
+many lines or lists with many items, would produce so much text that it could
+exhaust the memory of the host process. The same applies to HTML that describes too
+many elements, for example because formatting tags such as `<b>` are not closed and
+are therefore repeated in every later paragraph. These limits grow with the size of
+the HTML, so large documents with ordinary nesting still convert. Each conversion
+has its own limits, so also restrict the size of untrusted HTML, particularly if
+you convert many documents at the same time:
 
 ```csharp
 var converter = new Converter(options => options.MaxDepth = 2000);
