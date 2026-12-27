@@ -909,6 +909,143 @@ public class NestingDepthTests
             .HaveCount(80_000);
     }
 
+    // The parser reopens the unclosed tags in every paragraph.
+    [Theory]
+    [InlineData("<p>", "b", 900, "<p>x", 3000)]
+    [InlineData("<p>", "font", 900, "<p>x", 3000)]
+    [InlineData("<div><p>", "b", 900, "<p>x", 3000)]
+    [InlineData("<blockquote><p>", "b", 900, "<p>x", 3000)]
+    public void Convert_WhenUnclosedFormattingTagsAreReopenedTooOften_ThenThrowsWithinTimeLimit(string start,
+        string tag, int tags, string paragraph, int paragraphs)
+    {
+        // arrange
+        Converter converter = new();
+        var html = start + UnclosedTags(tag, tags) + string.Concat(Enumerable.Repeat(paragraph, paragraphs));
+        var stopwatch = Stopwatch.StartNew();
+
+        // act
+        var action = () => converter.Convert(html);
+
+        // assert
+        action.Should()
+            .Throw<HtmlNestingTooDeepException>()
+            .WithMessage("The HTML describes too many elements to convert. Formatting tags that are not closed, such as " +
+                         "<b>, are repeated in every paragraph that follows them.")
+            .Which.MaxDepth.Should()
+            .Be(ConverterOptions.DefaultMaxDepth);
+        stopwatch.Elapsed.Should()
+            .BeLessThan(TimeSpan.FromSeconds(2));
+    }
+
+    // End tags alone can make the parser reopen tags, and so can a single tag that has many attributes.
+    [Fact]
+    public void Convert_WhenEndTagsReopenFormattingTagsTooOften_ThenThrowsHtmlNestingTooDeepException()
+    {
+        // arrange
+        Converter converter = new();
+        var html = string.Concat(Enumerable.Repeat("<div>", 3000)) + UnclosedTags("b", 900) +
+                   string.Concat(Enumerable.Repeat("x</div>", 3000));
+
+        // act
+        var action = () => converter.Convert(html);
+
+        // assert
+        action.Should()
+            .Throw<HtmlNestingTooDeepException>()
+            .WithMessage("The HTML describes too many elements*");
+    }
+
+    [Fact]
+    public void Convert_WhenAReopenedTagHasManyAttributes_ThenThrowsHtmlNestingTooDeepException()
+    {
+        // arrange
+        Converter converter = new();
+        var attributes = string.Concat(Enumerable.Range(0, 2000)
+            .Select(index => $" a{index}"));
+        var html = $"<p><b{attributes}>" + string.Concat(Enumerable.Repeat("<p>x", 3000));
+
+        // act
+        var action = () => converter.Convert(html);
+
+        // assert
+        action.Should()
+            .Throw<HtmlNestingTooDeepException>()
+            .WithMessage("The HTML describes too many elements*");
+    }
+
+    [Theory]
+    [InlineData("<p>")]
+    [InlineData("<blockquote>")]
+    public void Convert_WhenNestedFormattingTagsRepeatTooMuchText_ThenThrowsHtmlNestingTooDeepException(string start)
+    {
+        // arrange
+        Converter converter = new();
+        var html = start + UnclosedTags("b", 900) + new string('x', 60_000);
+
+        // act
+        var action = () => converter.Convert(html);
+
+        // assert
+        action.Should()
+            .Throw<HtmlNestingTooDeepException>()
+            .WithMessage("The HTML produces too much text to convert*");
+    }
+
+    [Fact]
+    public void Convert_WhenAnEarlierConversionWasRejected_ThenConvertsUnclosedFormattingTags()
+    {
+        // arrange
+        Converter converter = new();
+        var rejected = "<p>" + UnclosedTags("b", 900) + string.Concat(Enumerable.Repeat("<p>x", 3000));
+        var action = () => converter.Convert(rejected);
+        action.Should()
+            .Throw<HtmlNestingTooDeepException>();
+
+        // act
+        var markdown = converter.Convert("<p><b>x<p>y");
+
+        // assert
+        markdown.ReplaceLineEndings("\n")
+            .Should()
+            .Be("**x**\n\n**y**");
+    }
+
+    [Fact]
+    public void Convert_WhenALargeDocumentHasAFewUnclosedFormattingTags_ThenConverts()
+    {
+        // arrange
+        Converter converter = new();
+        var html = "<p><font size=2><b><i>" + string.Concat(Enumerable.Repeat("<p>Some ordinary text", 20_000));
+
+        // act
+        var markdown = converter.Convert(html);
+
+        // assert
+        markdown.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
+            .Should()
+            .HaveCount(20_000)
+            .And.AllBe("***Some ordinary text***");
+    }
+
+    [Theory]
+    [InlineData(0, 67_108_864)]
+    [InlineData(134_217, 67_108_864)]
+    [InlineData(134_218, 67_109_000)]
+    [InlineData(int.MaxValue, 1_073_741_823_500)]
+    public void GetMaxAllocatedBytes_WhenCalled_ThenGrowsWithTheHtmlFromAMinimum(int htmlLength, long expected)
+    {
+        // act
+        var result = ParserNestingGuard.GetMaxAllocatedBytes(htmlLength);
+
+        // assert
+        result.Should()
+            .Be(expected);
+    }
+
+    private static string UnclosedTags(string tag, int count) =>
+        string.Concat(Enumerable.Range(0, count)
+            .Select(index => $"<{tag} id={index}>"));
+
     private static string NestLists(int levels) => string.Concat(Enumerable.Repeat("<ul><li>a", levels));
 
     private static string ListItems(int count) => string.Concat(Enumerable.Repeat("<li>a", count));

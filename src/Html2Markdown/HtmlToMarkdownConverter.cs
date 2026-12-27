@@ -32,7 +32,7 @@ internal static class HtmlToMarkdownConverter
             return Parser.ParseDocument(html);
         }
 
-        ParserNestingGuard.Begin(maxDepth);
+        ParserNestingGuard.Begin(maxDepth, ParserNestingGuard.GetMaxAllocatedBytes(html.Length));
 
         return GuardedParser.ParseDocument(html);
     }

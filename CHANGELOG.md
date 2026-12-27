@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   allocate 48 GB in total and occupy a CPU core for over 10 seconds. Nested lists are now written once, and their
   indentation counts towards the same limit on nested text. The Markdown output of other documents is unchanged
   (GHSA-mqmr-9h39-hpj2).
+- Fixed unclosed formatting tags, such as `<b>`, multiplying the size of the document, which let about 21 KB of HTML use
+  1.3 GB of memory and occupy a CPU core for over 10 seconds. The parser repeats such tags in every later paragraph.
+  `Convert` now throws an `HtmlNestingTooDeepException` when parsing would use too much memory, or when nested
+  formatting would repeat too much text. The Markdown output of other documents is unchanged (GHSA-8g2x-5ffq-vcch).
 
 ### Changed
 

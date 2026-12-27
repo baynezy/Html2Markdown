@@ -447,6 +447,27 @@ public class MarkdownRendererTests
             .Throw<HtmlNestingTooDeepException>();
     }
 
+    [Theory]
+    [InlineData("<p><b>x</b></p>")]
+    [InlineData("<blockquote><b>x</b></blockquote>")]
+    public void RenderChildren_WhenWrappedTextEqualsOrExceedsTheNestedTextLimit_ThenOnlyThrowsWhenItExceedsIt(string html)
+    {
+        // arrange
+        var document = _parser.ParseDocument(html);
+
+        // act
+        var atLimit = () => CreateWithNestedTextLimit(5)
+            .RenderChildren(document.QuerySelector("p, blockquote")!, ConversionContext.Default);
+        var overLimit = () => CreateWithNestedTextLimit(4)
+            .RenderChildren(document.QuerySelector("p, blockquote")!, ConversionContext.Default);
+
+        // assert
+        atLimit.Should()
+            .NotThrow();
+        overLimit.Should()
+            .Throw<HtmlNestingTooDeepException>();
+    }
+
     // The inner item is indented by four spaces.
     private const string NestedList = "<ul><li>a<ul><li>b</li></ul></li></ul>";
 
