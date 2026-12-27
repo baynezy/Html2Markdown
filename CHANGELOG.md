@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ConverterOptions.MaxAddedTableCells` (default 10,000, at most 100,000) to configure how many cells that are not in the
+  HTML one conversion may add to its tables. A value outside the range 0 to 100,000 throws an
+  `ArgumentOutOfRangeException` when the `Converter` is constructed (#942).
+
 ### Changed
 
 - Avoid allocating an intermediate string when indenting list items (#925).

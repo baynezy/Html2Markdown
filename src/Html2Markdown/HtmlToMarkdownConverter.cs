@@ -13,11 +13,12 @@ internal static class HtmlToMarkdownConverter
         new(new HtmlParserOptions {MaximumDepth = int.MaxValue, OnToken = ParserNestingGuard.OnToken});
 
     internal static string Convert(string html, IReadOnlyCollection<IHtmlTagRenderer> tagRenderers, bool convertTables,
-        int maxDepth)
+        int maxDepth, int maxAddedTableCells)
     {
         var document = Parse(html, maxDepth);
+        var renderer = new MarkdownRenderer(tagRenderers, convertTables, maxDepth, maxAddedTableCells);
         // Parsing an HTML document always creates a body element, even for empty input.
-        var markdown = Render(document.Body!,new MarkdownRenderer(tagRenderers, convertTables, maxDepth), maxDepth);
+        var markdown = Render(document.Body!, renderer, maxDepth);
 
         return MarkdownFormatting.NormaliseBlockWhitespace(markdown)
             .Trim();
