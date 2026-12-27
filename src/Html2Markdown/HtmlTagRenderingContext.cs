@@ -56,6 +56,9 @@ public sealed class HtmlTagRenderingContext
 
     internal MarkdownRenderer.NestingScope EnterNestedElement() => _renderer.EnterNestedElement();
 
+    internal string RenderOnce(IElement element, Func<string> render) =>
+        _renderer.RenderOnce(element, _context, render);
+
     internal string RenderWithDefaultContext(INode node) =>
         _renderer.Render(node, ConversionContext.Default);
 
