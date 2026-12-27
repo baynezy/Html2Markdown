@@ -19,6 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Allow the test AppHost to build with Aspire 17 by enabling its required CLI bundle.
 
+## [9.0.1.44] - 2026-12-27
+
+### Security
+
+- Fixed an uncatchable stack overflow that crashed the host process when converting deeply nested `<em>`, `<i>`,
+  `<strong>`, or `<b>` tags inside a blockquote paragraph. These tags now count towards `ConverterOptions.MaxDepth`, and
+  exceeding it, or the available stack space, throws a catchable `HtmlNestingTooDeepException` (GHSA-4jmc-v4r8-qjrx).
+  Thanks to Ief (@iefken) for reporting.
+
 ## [9.0.0.26] - 2026-12-21
 
 ### Changed
@@ -663,7 +672,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.0.1] - 2013-07-04
 
-[unreleased]: https://github.com/baynezy/Html2Markdown/compare/9.0.0.26...HEAD
+[unreleased]: https://github.com/baynezy/Html2Markdown/compare/9.0.1.44...HEAD
+[9.0.1.44]: https://github.com/baynezy/Html2Markdown/compare/9.0.0.26...9.0.1.44
 [9.0.0.26]: https://github.com/baynezy/Html2Markdown/compare/8.1.6.25...9.0.0.26
 [8.1.6.25]: https://github.com/baynezy/Html2Markdown/compare/8.1.5.39...8.1.6.25
 [8.1.5.39]: https://github.com/baynezy/Html2Markdown/compare/8.1.4.36...8.1.5.39
