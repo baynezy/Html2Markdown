@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.1.0.27] - 2026-12-27
+
 ### Added
 
 - `ConverterOptions.MaxAddedTableCells` (default 10,000, at most 100,000) to configure how many cells that are not in the
@@ -701,7 +703,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.0.1] - 2013-07-04
 
-[unreleased]: https://github.com/baynezy/Html2Markdown/compare/9.0.3.48...HEAD
+[unreleased]: https://github.com/baynezy/Html2Markdown/compare/9.1.0.27...HEAD
+[9.1.0.27]: https://github.com/baynezy/Html2Markdown/compare/9.0.3.48...9.1.0.27
 [9.0.3.48]: https://github.com/baynezy/Html2Markdown/compare/9.0.2.46...9.0.3.48
 [9.0.2.46]: https://github.com/baynezy/Html2Markdown/compare/9.0.1.44...9.0.2.46
 [9.0.1.44]: https://github.com/baynezy/Html2Markdown/compare/9.0.0.26...9.0.1.44
