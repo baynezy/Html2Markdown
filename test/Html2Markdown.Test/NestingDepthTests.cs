@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using AngleSharp.Dom;
@@ -201,6 +202,101 @@ public class NestingDepthTests
             .BeOfType<HtmlNestingTooDeepException>()
             .Which.InnerException.Should()
             .BeOfType<InsufficientExecutionStackException>();
+    }
+
+    // An object element keeps the paragraph open, so the next blockquote is nested inside it. Each level is three
+    // elements deep, so 333 levels is the deepest nesting that the default options accept.
+    [Theory]
+    [InlineData(30)]
+    [InlineData(333)]
+    public void Convert_WhenBlockquotesAreDeeplyNestedInsideParagraphs_ThenConvertsWithinTimeLimit(int levels)
+    {
+        // arrange
+        Converter converter = new();
+        var html = NestBlockquotesInsideParagraphs(levels, "x");
+        var stopwatch = Stopwatch.StartNew();
+
+        // act
+        var markdown = converter.Convert(html);
+        stopwatch.Stop();
+
+        // assert
+        markdown.Should()
+            .Be(string.Concat(Enumerable.Repeat("> ", levels)) + "x");
+        stopwatch.Elapsed.Should()
+            .BeLessThan(TimeSpan.FromSeconds(2));
+    }
+
+    [Fact]
+    public void Convert_WhenBlockquotesNestedInsideParagraphsExceedTheDefaultMaxDepth_ThenThrowsHtmlNestingTooDeepException()
+    {
+        // arrange
+        Converter converter = new();
+
+        // act
+        var action = () => converter.Convert(NestBlockquotesInsideParagraphs(334, "x"));
+
+        // assert
+        action.Should()
+            .Throw<HtmlNestingTooDeepException>();
+    }
+
+    [Fact]
+    public void Convert_WhenBlockquotesNestedInsideParagraphsEqualMaxDepth_ThenConverts()
+    {
+        // arrange
+        Converter converter = new(options => options.MaxDepth = 9);
+
+        // act
+        var markdown = converter.Convert(NestBlockquotesInsideParagraphs(3, "x"));
+
+        // assert
+        markdown.Should()
+            .Be("> > > x");
+    }
+
+    // The nested blockquotes are first rendered without counting their paragraphs, which fits within the maximum depth.
+    // Reusing those results must not hide that the full nesting does not.
+    [Theory]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    public void Convert_WhenBlockquotesNestedInsideParagraphsExceedMaxDepth_ThenThrowsHtmlNestingTooDeepException(
+        int maxDepth)
+    {
+        // arrange
+        Converter converter = new(options => options.MaxDepth = maxDepth);
+
+        // act
+        var action = () => converter.Convert(NestBlockquotesInsideParagraphs(3, "x"));
+
+        // assert
+        action.Should()
+            .Throw<HtmlNestingTooDeepException>()
+            .Which.MaxDepth.Should()
+            .Be(maxDepth);
+    }
+
+    [Theory]
+    [InlineData(7, "> > [too deep]")]
+    [InlineData(8, "> > x")]
+    public void Convert_WhenCustomRendererCatchesNestingExceptionInNestedBlockquotes_ThenRendersForTheActualDepth(
+        int maxDepth, string expected)
+    {
+        // arrange
+        Converter converter = new(options =>
+        {
+            options.MaxDepth = maxDepth;
+            options.TagRenderers.Add(new GuardedTagRenderer());
+        });
+        var html = $"<blockquote><p><object><blockquote><p><mark>{Nest("span", 2, "x")}";
+
+        // act
+        var markdown = converter.Convert(html);
+
+        // assert
+        markdown.Should()
+            .Be(expected);
     }
 
     [Theory]
@@ -690,6 +786,9 @@ public class NestingDepthTests
 
     private static string Nest(string tagName, int depth, string content) =>
         string.Concat(Enumerable.Repeat($"<{tagName}>", depth)) + content;
+
+    private static string NestBlockquotesInsideParagraphs(int levels, string content) =>
+        string.Concat(Enumerable.Repeat("<blockquote><p><object>", levels)) + content;
 
     private static Exception? ConvertOnSmallStack(Converter converter, string html)
     {

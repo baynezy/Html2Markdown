@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Fixed nested blockquotes taking exponential time to convert when each one is inside the paragraph of the one around it,
+  which let a document of less than 1 KB occupy a CPU core indefinitely. Each blockquote is now rendered once per context
+  and the result reused; the Markdown output and the nesting accepted by `ConverterOptions.MaxDepth` are unchanged
+  (GHSA-x4vc-6qrq-362f). Thanks to Ief (@iefken) for reporting.
+
 ## [9.0.1.44] - 2026-12-27
 
 ### Security

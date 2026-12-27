@@ -249,4 +249,49 @@ public class MarkdownRendererTests
         measurements[0].Value.Should().Be(1);
         measurements[0].Tags["tag"].Should().Be("strong");
     }
+
+    // Each level is three elements deep, so the maximum depth is only just enough. Results that exactly fit must be reused.
+    [Theory]
+    [InlineData(4)]
+    [InlineData(8)]
+    [InlineData(12)]
+    public void RenderChildren_WhenBlockquotesAreNestedInsideParagraphs_ThenRenderedElementsGrowLinearly(int levels)
+    {
+        // arrange
+        MarkdownRenderer sut = new([], false, 3 * levels);
+        var html = string.Concat(Enumerable.Repeat("<blockquote><p><object>", levels)) + "x";
+        var document = _parser.ParseDocument(html);
+        using var collector = new MetricCollector<int>(ActivityConfig.RenderedElementsCounter);
+
+        // act
+        sut.RenderChildren(document.Body!, ConversionContext.Default);
+
+        // assert
+        var measurement = collector.GetMeasurementSnapshot();
+        measurement.Count.Should()
+            .Be(7 * levels - 2);
+    }
+
+    // The indentation of a list depends on its depth, so a blockquote is rendered once for each list depth it is reached
+    // with. That makes the growth quadratic, but it must not multiply with every level.
+    [Theory]
+    [InlineData(4)]
+    [InlineData(8)]
+    public void RenderChildren_WhenBlockquotesAndListsAreNestedInsideParagraphs_ThenRenderedElementsDoNotMultiplyPerLevel(
+        int levels)
+    {
+        // arrange
+        MarkdownRenderer sut = new([], false, ConverterOptions.DefaultMaxDepth);
+        var html = string.Concat(Enumerable.Repeat("<blockquote><p><object><ul><li>", levels)) + "x";
+        var document = _parser.ParseDocument(html);
+        using var collector = new MetricCollector<int>(ActivityConfig.RenderedElementsCounter);
+
+        // act
+        sut.RenderChildren(document.Body!, ConversionContext.Default);
+
+        // assert
+        var measurement = collector.GetMeasurementSnapshot();
+        measurement.Count.Should()
+            .BeLessThanOrEqualTo(5 * levels * levels);
+    }
 }

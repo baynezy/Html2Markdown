@@ -8,9 +8,11 @@ public sealed class BlockquoteTagRenderer : AbstractRenderer, IHtmlTagRenderer
     /// <inheritdoc/>
     public string TagName => "blockquote";
 
+    // A blockquote renders its first paragraph up to three times, so without reuse each blockquote nested inside that
+    // paragraph would triple the work.
     /// <inheritdoc/>
     public string Render(IElement element, HtmlTagRenderingContext context) =>
-        RenderBlockquote(element, context);
+        context.RenderOnce(element, () => RenderBlockquote(element, context));
 
     private static string RenderBlockquote(IElement element, HtmlTagRenderingContext context)
     {
