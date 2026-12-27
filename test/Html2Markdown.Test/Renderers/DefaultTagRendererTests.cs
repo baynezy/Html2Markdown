@@ -244,4 +244,80 @@ public class DefaultTagRendererTests
         markdown.Should()
             .Be($"> Line 1{Environment.NewLine}> Line 2{Environment.NewLine}> Line 3");
     }
+
+    [Fact]
+    public void Convert_WhenNestedBlockquoteParagraphHasNoLineBreaks_ThenQuotesEachLevel()
+    {
+        // arrange
+        Converter converter = new();
+
+        // act
+        var markdown = converter.Convert(NestInBlockquoteParagraphs("x"));
+
+        // assert
+        markdown.Should()
+            .Be("> a > a > x");
+    }
+
+    [Fact]
+    public void Convert_WhenNestedBlockquoteParagraphHasSingleLineBreak_ThenRendersWithSwappedParts()
+    {
+        // arrange
+        Converter converter = new();
+
+        // act
+        var markdown = converter.Convert(NestInBlockquoteParagraphs("x<br>y"));
+
+        // assert
+        markdown.Should()
+            .Be("> a > a > y > > x");
+    }
+
+    [Fact]
+    public void Convert_WhenNestedBlockquoteParagraphHasMultipleLineBreaks_ThenQuotesEachLineAtEachLevel()
+    {
+        // arrange
+        Converter converter = new();
+
+        // act
+        var markdown = converter.Convert(NestInBlockquoteParagraphs("x<br>y<br>z"));
+
+        // assert
+        markdown.Should()
+            .Be(string.Join(Environment.NewLine,
+                "> a", "> ", "> > a", "> > ", "> > > x  ", "> > > y  ", "> > > z"));
+    }
+
+    [Fact]
+    public void Convert_WhenNestedBlockquotesAreInAList_ThenDoesNotReuseTheResultRenderedOutsideTheListContext()
+    {
+        // arrange
+        Converter converter = new();
+
+        // act
+        var markdown = converter.Convert(
+            "<ul><li><blockquote><p>q<object><blockquote>a<p>b</p>c</blockquote></object></p></blockquote></li></ul>");
+
+        // assert
+        markdown.Should()
+            .Be("*   > q > abc");
+    }
+
+    [Fact]
+    public void Convert_WhenIdenticalBlockquotesAreSiblings_ThenRendersEach()
+    {
+        // arrange
+        Converter converter = new();
+
+        // act
+        var markdown = converter.Convert("<blockquote><p>a</p></blockquote><blockquote><p>a</p></blockquote>");
+
+        // assert
+        markdown.Should()
+            .Be($"> a{Environment.NewLine}{Environment.NewLine}> a");
+    }
+
+    // An object element keeps the paragraph open, so the next blockquote is nested inside it.
+    private static string NestInBlockquoteParagraphs(string content) =>
+        $"<blockquote><p>a<object><blockquote><p>a<object><blockquote><p>{content}";
 }
