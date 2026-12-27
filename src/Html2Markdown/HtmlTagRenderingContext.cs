@@ -56,6 +56,10 @@ public sealed class HtmlTagRenderingContext
 
     internal MarkdownRenderer.NestingScope EnterNestedElement() => _renderer.EnterNestedElement();
 
+    internal long RemainingAddedTableCells => _renderer.RemainingAddedTableCells;
+
+    internal void UseAddedTableCells(long count) => _renderer.UseAddedTableCells(count);
+
     internal string RenderOnce(IElement element, Func<string> render) =>
         _renderer.RenderOnce(element, _context, render);
 

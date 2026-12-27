@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Fixed unbounded memory use when converting tables with large `colspan` or `rowspan` values, or with rows of very uneven
+  length, which let a table of about 50 bytes exhaust the memory of the host process when `ConverterOptions.ConvertTables`
+  is enabled. One conversion now adds at most 10,000 cells that are not in the HTML, and a table that needs more is kept
+  as raw HTML. Rows with many cells no longer take quadratic time to convert (GHSA-4rxv-84vr-v56q). Thanks to Ief
+  (@iefken) for reporting.
+
 ## [9.0.2.46] - 2026-12-27
 
 ### Security
