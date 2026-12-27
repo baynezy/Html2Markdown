@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   HTML one conversion may add to its tables. A value outside the range 0 to 100,000 throws an
   `ArgumentOutOfRangeException` when the `Converter` is constructed (#942).
 
+### Security
+
+- Fixed nested blockquotes, and nested tables when `ConverterOptions.ConvertTables` is enabled, retaining memory that
+  grows with the square of their depth, which let a document of about 11 KB use about 1 GB. The text that one conversion
+  retains is now limited, and exceeding the limit throws an `HtmlNestingTooDeepException`. The Markdown output of other
+  documents is unchanged (GHSA-4xjg-9jm9-h85v).
+
 ### Changed
 
 - Avoid allocating an intermediate string when indenting list items (#925).

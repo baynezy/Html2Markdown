@@ -5,7 +5,8 @@ namespace Html2Markdown;
 /// </summary>
 /// <remarks>
 /// The maximum nesting depth is configured with <see cref="ConverterOptions.MaxDepth"/>. This exception is also thrown
-/// when the current thread does not have enough stack space left to continue converting the document.
+/// when the current thread does not have enough stack space left to continue converting the document, and when nested
+/// content, such as blockquotes with many lines, would produce too much text to convert safely.
 /// </remarks>
 public sealed class HtmlNestingTooDeepException : InvalidOperationException
 {
@@ -31,14 +32,26 @@ public sealed class HtmlNestingTooDeepException : InvalidOperationException
         MaxDepth = maxDepth;
     }
 
+    private HtmlNestingTooDeepException(string message, int maxDepth)
+        : base(message)
+    {
+        MaxDepth = maxDepth;
+    }
+
     /// <summary>
     /// Gets the maximum nesting depth that was configured for the conversion.
     /// </summary>
     public int MaxDepth { get; }
+
+    internal static HtmlNestingTooDeepException ForTooMuchText(int maxDepth) =>
+        new(CreateTooMuchTextMessage(maxDepth), maxDepth);
 
     private static string CreateMessage(int maxDepth) =>
         $"The HTML exceeds the maximum supported nesting depth of {maxDepth}.";
 
     private static string CreateStackExhaustedMessage(int maxDepth) =>
         $"The HTML is nested too deeply to convert with the available stack space (maximum depth {maxDepth}).";
+
+    private static string CreateTooMuchTextMessage(int maxDepth) =>
+        $"The HTML produces too much text to convert because its content is nested too deeply (maximum depth {maxDepth}).";
 }

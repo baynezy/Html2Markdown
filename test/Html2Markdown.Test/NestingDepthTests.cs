@@ -784,6 +784,73 @@ public class NestingDepthTests
             .BeSameAs(inner);
     }
 
+    // Every level quotes every line again, so the text kept for reuse grows with the square of the depth. These inputs
+    // are within the maximum depth, and none of them is larger than 14 KB.
+    [Theory]
+    [InlineData("", "<blockquote>", 500)]
+    [InlineData("<ul><li>", "<blockquote>", 490)]
+    [InlineData("", "<blockquote><p><object>", 330)]
+    [InlineData("<ul><li>", "<blockquote><p><object>", 330)]
+    public void Convert_WhenNestedBlockquotesProduceTooMuchText_ThenThrowsHtmlNestingTooDeepException(string prefix,
+        string level, int levels)
+    {
+        // arrange
+        Converter converter = new();
+        var html = prefix + string.Concat(Enumerable.Repeat(level, levels)) + Lines(1000);
+
+        // act
+        var action = () => converter.Convert(html);
+
+        // assert
+        var exception = action.Should()
+            .Throw<HtmlNestingTooDeepException>()
+            .Which;
+        exception.MaxDepth.Should()
+            .Be(ConverterOptions.DefaultMaxDepth);
+        exception.Message.Should()
+            .Be("The HTML produces too much text to convert because its content is nested too deeply (maximum depth 1000).");
+        exception.InnerException.Should()
+            .BeNull();
+    }
+
+    [Fact]
+    public void Convert_WhenBlockquotesWithManyLinesAreModeratelyNested_ThenQuotesEveryLineAtEveryLevel()
+    {
+        // arrange
+        Converter converter = new();
+        var html = string.Concat(Enumerable.Repeat("<blockquote>", 10)) + Lines(1000);
+        var expectedLine = string.Concat(Enumerable.Repeat("> ", 10)) + "x";
+
+        // act
+        var markdown = converter.Convert(html);
+
+        // assert
+        markdown.Split(Environment.NewLine)
+            .Should()
+            .HaveCount(1000)
+            .And.OnlyContain(line => line == expectedLine);
+    }
+
+    // The results retained for this document exceed the limit for short HTML, so it only converts if the limit grows.
+    [Fact]
+    public void Convert_WhenALargeDocumentIsModeratelyNestedInBlockquotes_ThenConverts()
+    {
+        // arrange
+        Converter converter = new();
+        var paragraphs = string.Concat(
+            Enumerable.Repeat("<p>An ordinary paragraph of <b>quoted</b> text in a long email thread.</p>", 60_000));
+        var html = string.Concat(Enumerable.Repeat("<blockquote>", 10)) + paragraphs;
+
+        // act
+        var markdown = converter.Convert(html);
+
+        // assert
+        markdown.Should()
+            .StartWith(string.Concat(Enumerable.Repeat("> ", 10)) + "An ordinary paragraph");
+    }
+
+    private static string Lines(int count) => string.Concat(Enumerable.Repeat("x<br>", count));
+
     private static string Nest(string tagName, int depth, string content) =>
         string.Concat(Enumerable.Repeat($"<{tagName}>", depth)) + content;
 

@@ -765,6 +765,26 @@ public class MarkdownTableRendererTests
             .And.NotContain("<table>");
     }
 
+    // Each table fits within the limit on its own, so only their combined size can exceed it.
+    [Fact]
+    public void RenderChildren_WhenNestedTablesTogetherExceedTheRetainedLimit_ThenThrowsHtmlNestingTooDeepException()
+    {
+        // arrange
+        const string html =
+            "<table><tbody><tr><td><table><tbody><tr><td>x</td></tr></tbody></table></td></tr></tbody></table>";
+        var body = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html)
+            .Body!;
+        MarkdownRenderer sut = new([], true, ConverterOptions.DefaultMaxDepth,
+            ConverterOptions.DefaultMaxAddedTableCells, html.Length);
+
+        // act
+        var action = () => sut.RenderChildren(body, ConversionContext.Default);
+
+        // assert
+        action.Should()
+            .Throw<HtmlNestingTooDeepException>();
+    }
+
     [Fact]
     public void Convert_WhenARowHasManyCells_ThenConvertsWithinTimeLimit()
     {

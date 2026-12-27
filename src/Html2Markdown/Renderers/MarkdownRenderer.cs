@@ -7,6 +7,13 @@ namespace Html2Markdown.Renderers;
 
 internal sealed class MarkdownRenderer
 {
+    /// <summary>
+    /// The number of characters that any conversion may retain for reuse, however short its HTML is.
+    /// </summary>
+    internal const long DefaultMaxRetainedCharacters = 50_000_000;
+
+    private const long RetainedCharactersPerHtmlCharacter = 30;
+
     private static readonly FrozenDictionary<string, IHtmlTagRenderer> DefaultTagRenderers = BuildDefaults(false);
 
     private static readonly FrozenDictionary<string, IHtmlTagRenderer> DefaultTagRenderersWithTables =
@@ -17,14 +24,16 @@ internal sealed class MarkdownRenderer
     private readonly Dictionary<(IElement Element, ConversionContext Context), RenderedElement> _renderedElements = [];
     private int _depth;
     private int _peakDepth;
+    private long _remainingRetainedCharacters;
 
     internal MarkdownRenderer(IEnumerable<IHtmlTagRenderer> customTagRenderers, bool convertTables, int maxDepth,
-        int maxAddedTableCells)
+        int maxAddedTableCells, long maxRetainedCharacters = DefaultMaxRetainedCharacters)
     {
         ArgumentNullException.ThrowIfNull(customTagRenderers);
 
         _maxDepth = maxDepth;
         RemainingAddedTableCells = maxAddedTableCells;
+        _remainingRetainedCharacters = maxRetainedCharacters;
 
         var defaults = convertTables ? DefaultTagRenderersWithTables : DefaultTagRenderers;
         Dictionary<string, IHtmlTagRenderer>? overriddenTagRenderers = null;
@@ -58,6 +67,13 @@ internal sealed class MarkdownRenderer
     /// Deducts the cells that a converted table added from <see cref="RemainingAddedTableCells"/>.
     /// </summary>
     internal void UseAddedTableCells(long count) => RemainingAddedTableCells -= count;
+
+    /// <summary>
+    /// Gets the number of characters that a conversion of HTML with the supplied length may retain for reuse. It grows
+    /// with the HTML so that large documents with ordinary nesting are still converted.
+    /// </summary>
+    internal static long GetMaxRetainedCharacters(int htmlLength) =>
+        Math.Max(DefaultMaxRetainedCharacters, htmlLength * RetainedCharactersPerHtmlCharacter);
 
     private static FrozenDictionary<string, IHtmlTagRenderer> BuildDefaults(bool convertTables)
     {
@@ -121,7 +137,12 @@ internal sealed class MarkdownRenderer
     /// <remarks>
     /// The same element can be reached at different depths, so the result is only reused when its descendants still fit
     /// within the maximum depth. Otherwise it is rendered again, and fails where it would have failed without the reuse.
+    /// <para>
+    /// Results are retained until the conversion ends, and each one contains those of the elements nested inside it. The
+    /// characters they may take up are limited, as otherwise a few kilobytes of nested HTML could retain gigabytes.
+    /// </para>
     /// </remarks>
+    /// <exception cref="HtmlNestingTooDeepException">The retained results exceed the limit.</exception>
     internal string RenderOnce(IElement element, ConversionContext context, Func<string> render)
     {
         var key = (element, context);
@@ -132,11 +153,16 @@ internal sealed class MarkdownRenderer
             return rendered.Markdown;
         }
 
+        // A custom renderer can catch the exception and carry on, which must not repeat work that can no longer be reused.
+        ThrowIfTooManyCharactersAreRetained();
+
         var outerPeakDepth = _peakDepth;
         _peakDepth = _depth;
         try
         {
             var markdown = render();
+            _remainingRetainedCharacters -= markdown.Length;
+            ThrowIfTooManyCharactersAreRetained();
             _renderedElements[key] = new RenderedElement(markdown, _peakDepth - _depth);
 
             return markdown;
@@ -144,6 +170,14 @@ internal sealed class MarkdownRenderer
         finally
         {
             _peakDepth = Math.Max(outerPeakDepth, _peakDepth);
+        }
+    }
+
+    private void ThrowIfTooManyCharactersAreRetained()
+    {
+        if (_remainingRetainedCharacters < 0)
+        {
+            throw HtmlNestingTooDeepException.ForTooMuchText(_maxDepth);
         }
     }
 

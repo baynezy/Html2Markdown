@@ -317,4 +317,107 @@ public class MarkdownRendererTests
         measurement.Count.Should()
             .BeLessThanOrEqualTo(5 * levels * levels);
     }
+
+    [Fact]
+    public void RenderOnce_WhenResultsTogetherEqualTheRetainedLimit_ThenReturnsThem()
+    {
+        // arrange
+        var sut = CreateWithRetainedLimit(10);
+        var elements = ParseParagraphs();
+        sut.RenderOnce(elements[0], ConversionContext.Default, () => "123456");
+
+        // act
+        var markdown = sut.RenderOnce(elements[1], ConversionContext.Default, () => "7890");
+
+        // assert
+        markdown.Should()
+            .Be("7890");
+    }
+
+    [Fact]
+    public void RenderOnce_WhenResultsTogetherExceedTheRetainedLimit_ThenThrowsHtmlNestingTooDeepException()
+    {
+        // arrange
+        var sut = CreateWithRetainedLimit(10);
+        var elements = ParseParagraphs();
+        sut.RenderOnce(elements[0], ConversionContext.Default, () => "123456");
+
+        // act
+        var action = () => sut.RenderOnce(elements[1], ConversionContext.Default, () => "78901");
+
+        // assert
+        var exception = action.Should()
+            .Throw<HtmlNestingTooDeepException>()
+            .Which;
+        exception.MaxDepth.Should()
+            .Be(ConverterOptions.DefaultMaxDepth);
+        exception.Message.Should()
+            .StartWith("The HTML produces too much text to convert");
+    }
+
+    [Fact]
+    public void RenderOnce_WhenAResultIsReused_ThenItCountsOnceTowardsTheRetainedLimit()
+    {
+        // arrange
+        var sut = CreateWithRetainedLimit(10);
+        var elements = ParseParagraphs();
+        for (var i = 0; i < 5; i++)
+        {
+            sut.RenderOnce(elements[0], ConversionContext.Default, () => "123456");
+        }
+
+        // act
+        var markdown = sut.RenderOnce(elements[1], ConversionContext.Default, () => "7890");
+
+        // assert
+        markdown.Should()
+            .Be("7890");
+    }
+
+    [Fact]
+    public void RenderOnce_WhenTheRetainedLimitWasAlreadyExceeded_ThenThrowsWithoutRendering()
+    {
+        // arrange
+        var sut = CreateWithRetainedLimit(10);
+        var elements = ParseParagraphs();
+        var exceedLimit = () => sut.RenderOnce(elements[0], ConversionContext.Default, () => "12345678901");
+        exceedLimit.Should()
+            .Throw<HtmlNestingTooDeepException>();
+        var hasRendered = false;
+
+        // act
+        var action = () => sut.RenderOnce(elements[1], ConversionContext.Default, () =>
+        {
+            hasRendered = true;
+            return string.Empty;
+        });
+
+        // assert
+        action.Should()
+            .Throw<HtmlNestingTooDeepException>();
+        hasRendered.Should()
+            .BeFalse();
+    }
+
+    [Theory]
+    [InlineData(0, 50_000_000)]
+    [InlineData(1_666_666, 50_000_000)]
+    [InlineData(1_666_667, 50_000_010)]
+    [InlineData(int.MaxValue, 64_424_509_410)]
+    public void GetMaxRetainedCharacters_WhenCalled_ThenGrowsWithLargeHtmlOnly(int htmlLength, long expected)
+    {
+        // act
+        var limit = MarkdownRenderer.GetMaxRetainedCharacters(htmlLength);
+
+        // assert
+        limit.Should()
+            .Be(expected);
+    }
+
+    private static MarkdownRenderer CreateWithRetainedLimit(long maxRetainedCharacters) =>
+        new([], false, ConverterOptions.DefaultMaxDepth, ConverterOptions.DefaultMaxAddedTableCells,
+            maxRetainedCharacters);
+
+    private List<AngleSharp.Dom.IElement> ParseParagraphs() =>
+        [.. _parser.ParseDocument("<p>a</p><p>b</p>").QuerySelectorAll("p")];
 }

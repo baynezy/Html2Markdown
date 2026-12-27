@@ -54,7 +54,7 @@ public class Converter
 	/// </summary>
 	/// <param name="path">The path to the file which is being converted</param>
 	/// <returns>A Markdown representation of the passed in HTML</returns>
-	/// <exception cref="HtmlNestingTooDeepException">The HTML is nested more deeply than <see cref="ConverterOptions.MaxDepth"/> allows.</exception>
+	/// <exception cref="HtmlNestingTooDeepException">The HTML is nested more deeply than <see cref="ConverterOptions.MaxDepth"/> allows, or its nested content produces too much text.</exception>
 	public string ConvertFile(string path)
 	{
 		using var stream = new FileStream(path, FileMode.Open);
@@ -69,7 +69,7 @@ public class Converter
 	/// </summary>
 	/// <param name="html">The HTML string you wish to convert</param>
 	/// <returns>A Markdown representation of the passed in HTML</returns>
-	/// <exception cref="HtmlNestingTooDeepException">The HTML is nested more deeply than <see cref="ConverterOptions.MaxDepth"/> allows.</exception>
+	/// <exception cref="HtmlNestingTooDeepException">The HTML is nested more deeply than <see cref="ConverterOptions.MaxDepth"/> allows, or its nested content produces too much text.</exception>
 	public string Convert(string html)
 	{
         ArgumentNullException.ThrowIfNull(html);
