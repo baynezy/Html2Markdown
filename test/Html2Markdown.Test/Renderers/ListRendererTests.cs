@@ -253,6 +253,34 @@ public class ListRendererTests
             .Be(expected);
     }
 
+    // Blank lines are only collapsed at the end of a conversion, so a blockquote shows exactly what the list rendered.
+    [Theory]
+    [InlineData("<ul><li>a<ul><ul><li></li></ul><ul><li>b</li></ul></ul></li></ul>",
+        "> *   a\n> \n> \n> \n>     *   b")]
+    [InlineData("<ul><li>a<ul><li></li></ul><ul><li>b</li></ul></li><li>c</li></ul>",
+        "> *   a\n> \n>     *   b\n> *   c")]
+    [InlineData("<ul><li>a<ul><li>b</li></ul><ul><li></li></ul></li><li>c</li></ul>",
+        "> *   a\n> \n>     *   b\n> *   c")]
+    [InlineData("<ul><li>a<ul><ul><ul><li>b</li></ul></ul><ul><li>c</li></ul></ul></li></ul>",
+        "> *   a\n> \n>     *   b\n> \n>     *   c")]
+    [InlineData("a<ul></ul>b", "> ab")]
+    [InlineData("a<ul><li></li></ul>b", "> a\n> \n> \n> \n> b")]
+    [InlineData("a<ul><li>x</li></ul>b", "> a\n> \n> *   x\n> \n> b")]
+    public void Convert_WhenABlockquoteContainsListsWithEmptyItems_ThenKeepsTheBlankLinesAroundThem(string html,
+        string expected)
+    {
+        // arrange
+        Converter converter = new();
+
+        // act
+        var markdown = converter.Convert($"<blockquote>{html}</blockquote>");
+
+        // assert
+        markdown.ReplaceLineEndings("\n")
+            .Should()
+            .Be(expected);
+    }
+
     // Close to the deepest nesting of this shape that the default options accept, as the parser caps its depth at 512.
     private const int MaximumInlineNestedListLevels = 160;
 

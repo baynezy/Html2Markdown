@@ -148,11 +148,11 @@ documents. The HTML parser is also protected against input that would otherwise
 overflow its stack, and such input fails the same way.
 
 `Convert` throws the same exception when nested content, such as blockquotes with
-many lines, would produce so much text that it could exhaust the memory of the
-host process. The limit grows with the size of the HTML, so large documents
-with ordinary nesting still convert. Each conversion has its own limit, so also
-restrict the size of untrusted HTML if you convert many documents at the same
-time:
+many lines or lists with many items, would produce so much text that it could
+exhaust the memory of the host process. The limit grows with the size of the
+HTML, so large documents with ordinary nesting still convert. Each conversion has
+its own limit, so also restrict the size of untrusted HTML if you convert many
+documents at the same time:
 
 ```csharp
 var converter = new Converter(options => options.MaxDepth = 2000);

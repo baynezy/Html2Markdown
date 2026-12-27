@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   grows with the square of their depth, which let a document of about 11 KB use about 1 GB. The text that one conversion
   retains is now limited, and exceeding the limit throws an `HtmlNestingTooDeepException`. The Markdown output of other
   documents is unchanged (GHSA-4xjg-9jm9-h85v).
+- Fixed deeply nested lists with many items copying their text again at every level, which let a document of about 29 KB
+  allocate 48 GB in total and occupy a CPU core for over 10 seconds. Nested lists are now written once, and their
+  indentation counts towards the same limit on nested text. The Markdown output of other documents is unchanged
+  (GHSA-mqmr-9h39-hpj2).
 
 ### Changed
 

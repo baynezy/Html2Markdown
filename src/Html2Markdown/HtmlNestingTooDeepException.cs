@@ -6,7 +6,7 @@ namespace Html2Markdown;
 /// <remarks>
 /// The maximum nesting depth is configured with <see cref="ConverterOptions.MaxDepth"/>. This exception is also thrown
 /// when the current thread does not have enough stack space left to continue converting the document, and when nested
-/// content, such as blockquotes with many lines, would produce too much text to convert safely.
+/// content, such as blockquotes with many lines or lists with many items, would produce too much text to convert safely.
 /// </remarks>
 public sealed class HtmlNestingTooDeepException : InvalidOperationException
 {

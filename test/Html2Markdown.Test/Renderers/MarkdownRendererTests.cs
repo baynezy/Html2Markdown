@@ -319,10 +319,10 @@ public class MarkdownRendererTests
     }
 
     [Fact]
-    public void RenderOnce_WhenResultsTogetherEqualTheRetainedLimit_ThenReturnsThem()
+    public void RenderOnce_WhenResultsTogetherEqualTheNestedTextLimit_ThenReturnsThem()
     {
         // arrange
-        var sut = CreateWithRetainedLimit(10);
+        var sut = CreateWithNestedTextLimit(10);
         var elements = ParseParagraphs();
         sut.RenderOnce(elements[0], ConversionContext.Default, () => "123456");
 
@@ -335,10 +335,10 @@ public class MarkdownRendererTests
     }
 
     [Fact]
-    public void RenderOnce_WhenResultsTogetherExceedTheRetainedLimit_ThenThrowsHtmlNestingTooDeepException()
+    public void RenderOnce_WhenResultsTogetherExceedTheNestedTextLimit_ThenThrowsHtmlNestingTooDeepException()
     {
         // arrange
-        var sut = CreateWithRetainedLimit(10);
+        var sut = CreateWithNestedTextLimit(10);
         var elements = ParseParagraphs();
         sut.RenderOnce(elements[0], ConversionContext.Default, () => "123456");
 
@@ -356,10 +356,10 @@ public class MarkdownRendererTests
     }
 
     [Fact]
-    public void RenderOnce_WhenAResultIsReused_ThenItCountsOnceTowardsTheRetainedLimit()
+    public void RenderOnce_WhenAResultIsReused_ThenItCountsOnceTowardsTheNestedTextLimit()
     {
         // arrange
-        var sut = CreateWithRetainedLimit(10);
+        var sut = CreateWithNestedTextLimit(10);
         var elements = ParseParagraphs();
         for (var i = 0; i < 5; i++)
         {
@@ -375,10 +375,10 @@ public class MarkdownRendererTests
     }
 
     [Fact]
-    public void RenderOnce_WhenTheRetainedLimitWasAlreadyExceeded_ThenThrowsWithoutRendering()
+    public void RenderOnce_WhenTheNestedTextLimitWasAlreadyExceeded_ThenThrowsWithoutRendering()
     {
         // arrange
-        var sut = CreateWithRetainedLimit(10);
+        var sut = CreateWithNestedTextLimit(10);
         var elements = ParseParagraphs();
         var exceedLimit = () => sut.RenderOnce(elements[0], ConversionContext.Default, () => "12345678901");
         exceedLimit.Should()
@@ -404,19 +404,55 @@ public class MarkdownRendererTests
     [InlineData(1_666_666, 50_000_000)]
     [InlineData(1_666_667, 50_000_010)]
     [InlineData(int.MaxValue, 64_424_509_410)]
-    public void GetMaxRetainedCharacters_WhenCalled_ThenGrowsWithLargeHtmlOnly(int htmlLength, long expected)
+    public void GetMaxNestedText_WhenCalled_ThenGrowsWithLargeHtmlOnly(int htmlLength, long expected)
     {
         // act
-        var limit = MarkdownRenderer.GetMaxRetainedCharacters(htmlLength);
+        var limit = MarkdownRenderer.GetMaxNestedText(htmlLength);
 
         // assert
         limit.Should()
             .Be(expected);
     }
 
-    private static MarkdownRenderer CreateWithRetainedLimit(long maxRetainedCharacters) =>
+    [Fact]
+    public void RenderChildren_WhenListIndentationAndEarlierResultsTogetherEqualTheNestedTextLimit_ThenRendersTheList()
+    {
+        // arrange
+        var sut = CreateWithNestedTextLimit(10);
+        var document = _parser.ParseDocument(NestedList);
+        sut.RenderOnce(document.Body!, ConversionContext.Default, () => "123456");
+
+        // act
+        var markdown = sut.RenderChildren(document.Body!, ConversionContext.Default);
+
+        // assert
+        markdown.Should()
+            .Contain("    *   b");
+    }
+
+    [Fact]
+    public void
+        RenderChildren_WhenListIndentationAndEarlierResultsTogetherExceedTheNestedTextLimit_ThenThrowsHtmlNestingTooDeepException()
+    {
+        // arrange
+        var sut = CreateWithNestedTextLimit(10);
+        var document = _parser.ParseDocument(NestedList);
+        sut.RenderOnce(document.Body!, ConversionContext.Default, () => "1234567");
+
+        // act
+        var action = () => sut.RenderChildren(document.Body!, ConversionContext.Default);
+
+        // assert
+        action.Should()
+            .Throw<HtmlNestingTooDeepException>();
+    }
+
+    // The inner item is indented by four spaces.
+    private const string NestedList = "<ul><li>a<ul><li>b</li></ul></li></ul>";
+
+    private static MarkdownRenderer CreateWithNestedTextLimit(long maxNestedText) =>
         new([], false, ConverterOptions.DefaultMaxDepth, ConverterOptions.DefaultMaxAddedTableCells,
-            maxRetainedCharacters);
+            maxNestedText);
 
     private List<AngleSharp.Dom.IElement> ParseParagraphs() =>
         [.. _parser.ParseDocument("<p>a</p><p>b</p>").QuerySelectorAll("p")];

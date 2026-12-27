@@ -17,7 +17,7 @@ internal static class HtmlToMarkdownConverter
     {
         var document = Parse(html, maxDepth);
         var renderer = new MarkdownRenderer(tagRenderers, convertTables, maxDepth, maxAddedTableCells,
-            MarkdownRenderer.GetMaxRetainedCharacters(html.Length));
+            MarkdownRenderer.GetMaxNestedText(html.Length));
         // Parsing an HTML document always creates a body element, even for empty input.
         var markdown = Render(document.Body!, renderer, maxDepth);
 

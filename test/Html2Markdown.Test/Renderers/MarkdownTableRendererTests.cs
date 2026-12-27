@@ -767,7 +767,7 @@ public class MarkdownTableRendererTests
 
     // Each table fits within the limit on its own, so only their combined size can exceed it.
     [Fact]
-    public void RenderChildren_WhenNestedTablesTogetherExceedTheRetainedLimit_ThenThrowsHtmlNestingTooDeepException()
+    public void RenderChildren_WhenNestedTablesTogetherExceedTheNestedTextLimit_ThenThrowsHtmlNestingTooDeepException()
     {
         // arrange
         const string html =

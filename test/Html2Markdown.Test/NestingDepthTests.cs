@@ -849,6 +849,70 @@ public class NestingDepthTests
             .StartWith(string.Concat(Enumerable.Repeat("> ", 10)) + "An ordinary paragraph");
     }
 
+    [Fact]
+    public void Convert_WhenAListWithManyItemsIsDeeplyNested_ThenConvertsWithinTimeLimit()
+    {
+        // arrange
+        Converter converter = new();
+        var html = NestLists(450) + ListItems(5000);
+        var stopwatch = Stopwatch.StartNew();
+
+        // act
+        var markdown = converter.Convert(html);
+        stopwatch.Stop();
+
+        // assert
+        var items = markdown.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        items.Should()
+            .HaveCount(5450);
+        items[^1]
+            .Should()
+            .Be(new string(' ', 449 * 4) + "*   a");
+        stopwatch.Elapsed.Should()
+            .BeLessThan(TimeSpan.FromSeconds(2));
+    }
+
+    // The elements around the outermost list copy its text again, so the same list is more expensive inside them.
+    [Theory]
+    [InlineData(0, 450, 30_000)]
+    [InlineData(480, 240, 1000)]
+    public void Convert_WhenNestedListsProduceTooMuchIndentation_ThenThrowsHtmlNestingTooDeepException(int outerLevels,
+        int listLevels, int items)
+    {
+        // arrange
+        Converter converter = new();
+        var html = Nest("span", outerLevels, string.Empty) + NestLists(listLevels) + ListItems(items);
+
+        // act
+        var action = () => converter.Convert(html);
+
+        // assert
+        action.Should()
+            .Throw<HtmlNestingTooDeepException>()
+            .WithMessage("The HTML produces too much text to convert*");
+    }
+
+    [Fact]
+    public void Convert_WhenALargeDocumentContainsModeratelyNestedLists_ThenConverts()
+    {
+        // arrange
+        Converter converter = new();
+        var html = string.Concat(Enumerable.Repeat(NestLists(8) + string.Concat(Enumerable.Repeat("</li></ul>", 8)),
+            10_000));
+
+        // act
+        var markdown = converter.Convert(html);
+
+        // assert
+        markdown.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
+            .Should()
+            .HaveCount(80_000);
+    }
+
+    private static string NestLists(int levels) => string.Concat(Enumerable.Repeat("<ul><li>a", levels));
+
+    private static string ListItems(int count) => string.Concat(Enumerable.Repeat("<li>a", count));
+
     private static string Lines(int count) => string.Concat(Enumerable.Repeat("x<br>", count));
 
     private static string Nest(string tagName, int depth, string content) =>
