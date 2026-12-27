@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Fixed an uncatchable stack overflow that crashed the host process when converting deeply nested `<em>`, `<i>`,
+  `<strong>`, or `<b>` tags inside a blockquote paragraph. These tags now count towards `ConverterOptions.MaxDepth`, and
+  exceeding it, or the available stack space, throws a catchable `HtmlNestingTooDeepException` (GHSA-4jmc-v4r8-qjrx).
+  Thanks to Ief (@iefken) for reporting.
+
 ## [9.0.0.26] - 2026-12-21
 
 ### Changed
