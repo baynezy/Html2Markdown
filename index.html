@@ -149,7 +149,13 @@ Tables</h2>
 <div class="fragment"><div class="line">var converter = <span class="keyword">new</span> <a class="code hl_class" href="class_html2_markdown_1_1_converter.html">Converter</a>(options =&gt; options.ConvertTables = <span class="keyword">true</span>);</div>
 <div class="line">var markdown = converter.Convert(<span class="stringliteral">&quot;&lt;table&gt;&lt;tr&gt;&lt;th&gt;Name&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Sam&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&quot;</span>);</div>
 </div><!-- fragment --><p>Enabled conversion creates a GitHub-Flavoured Markdown pipe table. It supports headers, <code>align="left"</code>, <code>align="center"</code>, and <code>align="right"</code>, plus <code>rowspan</code> and <code>colspan</code>; spanned positions are represented by empty Markdown cells. Tables without a header use an empty synthetic header, and captions are emitted after the table. Tables with multiline cell content remain raw HTML because they cannot be represented safely as a Markdown table.</p>
-<p>To protect the host process from tables that are small in HTML but enormous when expanded, one conversion adds at most 10,000 empty cells for spans and for rows that are shorter than the widest one. A table that needs more than remains of this allowance is kept as raw HTML. Cells that are present in the HTML do not count, so large tables are still converted.</p>
+<p>To protect the host process from tables that are small in HTML but enormous when expanded, one conversion adds at most <code>ConverterOptions.MaxAddedTableCells</code> empty cells (10,000 by default) for spans and for rows that are shorter than the widest one. A table that needs more than remains of this allowance is kept as raw HTML. Cells that are present in the HTML do not count, so large tables are still converted.</p>
+<div class="fragment"><div class="line">var converter = <span class="keyword">new</span> <a class="code hl_class" href="class_html2_markdown_1_1_converter.html">Converter</a>(options =&gt;</div>
+<div class="line">{</div>
+<div class="line">    options.ConvertTables = <span class="keyword">true</span>;</div>
+<div class="line">    options.MaxAddedTableCells = 50_000;</div>
+<div class="line">});</div>
+</div><!-- fragment --><p>The value must be between 0 and 100,000, otherwise the <code>Converter</code> constructor throws an <code>ArgumentOutOfRangeException</code>. Use 0 to convert only tables that need no added cells. A higher value lets untrusted HTML use more memory, so raise it only if you need to convert tables with unusually large spans.</p>
 <h2><a class="anchor" id="autotoc_md9"></a>
 Nesting depth</h2>
 <p>To protect the host process from running out of stack space, elements may be nested at most <code>ConverterOptions.MaxDepth</code> levels deep (1000 by default). Deeper HTML, or HTML that would exhaust the available stack space, causes <code>Convert</code> to throw an <code>HtmlNestingTooDeepException</code>. Catch it when converting untrusted HTML, and raise the limit only if you need to convert unusually deep documents. The HTML parser is also protected against input that would otherwise overflow its stack, and such input fails the same way:</p>
@@ -163,7 +169,7 @@ Nesting depth</h2>
 <div class="line">{</div>
 <div class="line">    <span class="comment">// Reject the input.</span></div>
 <div class="line">}</div>
-<div class="ttc" id="aclass_html2_markdown_1_1_html_nesting_too_deep_exception_html"><div class="ttname"><a href="class_html2_markdown_1_1_html_nesting_too_deep_exception.html">Html2Markdown.HtmlNestingTooDeepException</a></div><div class="ttdoc">The exception that is thrown when the HTML being converted is nested more deeply than the converter a...</div><div class="ttdef"><b>Definition:</b> HtmlNestingTooDeepException.cs:11</div></div>
+<div class="ttc" id="aclass_html2_markdown_1_1_html_nesting_too_deep_exception_html"><div class="ttname"><a href="class_html2_markdown_1_1_html_nesting_too_deep_exception.html">Html2Markdown.HtmlNestingTooDeepException</a></div><div class="ttdoc">The exception that is thrown when the HTML being converted is nested more deeply than the converter a...</div><div class="ttdef"><b>Definition:</b> HtmlNestingTooDeepException.cs:13</div></div>
 </div><!-- fragment --><h1><a class="anchor" id="autotoc_md10"></a>
 Observability</h1>
 <p>The library emits OpenTelemetry-compatible traces and metrics through the built-in .NET diagnostics APIs, so no additional package reference is required. Telemetry is only collected when your application subscribes to it.</p>

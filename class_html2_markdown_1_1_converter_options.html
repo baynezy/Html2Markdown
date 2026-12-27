@@ -90,6 +90,12 @@ Static Public Attributes</h2></td></tr>
 <tr class="memitem:aaa58d150243f27c396858b672febc2c8"><td class="memItemLeft" align="right" valign="top">const int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_html2_markdown_1_1_converter_options.html#aaa58d150243f27c396858b672febc2c8">DefaultMaxDepth</a> = 1000</td></tr>
 <tr class="memdesc:aaa58d150243f27c396858b672febc2c8"><td class="mdescLeft">&#160;</td><td class="mdescRight">The default value of MaxDepth.  <br /></td></tr>
 <tr class="separator:aaa58d150243f27c396858b672febc2c8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a0c7a0df1b41dba066bc5b49612e444b4"><td class="memItemLeft" align="right" valign="top">const int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_html2_markdown_1_1_converter_options.html#a0c7a0df1b41dba066bc5b49612e444b4">DefaultMaxAddedTableCells</a> = 10_000</td></tr>
+<tr class="memdesc:a0c7a0df1b41dba066bc5b49612e444b4"><td class="mdescLeft">&#160;</td><td class="mdescRight">The default value of MaxAddedTableCells.  <br /></td></tr>
+<tr class="separator:a0c7a0df1b41dba066bc5b49612e444b4"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aae2b1003ff9acf85d79cb85134358624"><td class="memItemLeft" align="right" valign="top">const int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_html2_markdown_1_1_converter_options.html#aae2b1003ff9acf85d79cb85134358624">MaxAddedTableCellsLimit</a> = 100_000</td></tr>
+<tr class="memdesc:aae2b1003ff9acf85d79cb85134358624"><td class="mdescLeft">&#160;</td><td class="mdescRight">The highest value that MaxAddedTableCells accepts.  <br /></td></tr>
+<tr class="separator:aae2b1003ff9acf85d79cb85134358624"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
@@ -99,6 +105,9 @@ Properties</h2></td></tr>
 <tr class="memitem:a3e25f939b280761bf0da0afcf1e8070e"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_html2_markdown_1_1_converter_options.html#a3e25f939b280761bf0da0afcf1e8070e">ConvertTables</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:a3e25f939b280761bf0da0afcf1e8070e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets a value indicating whether HTML tables are converted to GitHub-Flavoured Markdown tables.  <br /></td></tr>
 <tr class="separator:a3e25f939b280761bf0da0afcf1e8070e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a56567e5d1e4a213e1209a7282c0d7e4a"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_html2_markdown_1_1_converter_options.html#a56567e5d1e4a213e1209a7282c0d7e4a">MaxAddedTableCells</a> = <a class="el" href="class_html2_markdown_1_1_converter_options.html#a0c7a0df1b41dba066bc5b49612e444b4">DefaultMaxAddedTableCells</a><code> [get, set]</code></td></tr>
+<tr class="memdesc:a56567e5d1e4a213e1209a7282c0d7e4a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the maximum number of cells, beyond those in the HTML, that one conversion may add to its tables.  <br /></td></tr>
+<tr class="separator:a56567e5d1e4a213e1209a7282c0d7e4a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af4246c04ac63dcfde2703c7c392cd5b1"><td class="memItemLeft" align="right" valign="top">ICollection&lt; <a class="el" href="interface_html2_markdown_1_1_i_html_tag_renderer.html">IHtmlTagRenderer</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_html2_markdown_1_1_converter_options.html#af4246c04ac63dcfde2703c7c392cd5b1">TagRenderers</a> = new List&lt;<a class="el" href="interface_html2_markdown_1_1_i_html_tag_renderer.html">IHtmlTagRenderer</a>&gt;()<code> [get]</code></td></tr>
 <tr class="memdesc:af4246c04ac63dcfde2703c7c392cd5b1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the custom tag renderers to add to, or replace, the default renderer set.  <br /></td></tr>
 <tr class="separator:af4246c04ac63dcfde2703c7c392cd5b1"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -106,6 +115,30 @@ Properties</h2></td></tr>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Configures HTML to Markdown conversion. </p>
 </div><h2 class="groupheader">Member Data Documentation</h2>
+<a id="a0c7a0df1b41dba066bc5b49612e444b4" name="a0c7a0df1b41dba066bc5b49612e444b4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0c7a0df1b41dba066bc5b49612e444b4">&#9670;&#160;</a></span>DefaultMaxAddedTableCells</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const int Html2Markdown.ConverterOptions.DefaultMaxAddedTableCells = 10_000</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The default value of MaxAddedTableCells. </p>
+
+</div>
+</div>
 <a id="aaa58d150243f27c396858b672febc2c8" name="aaa58d150243f27c396858b672febc2c8"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aaa58d150243f27c396858b672febc2c8">&#9670;&#160;</a></span>DefaultMaxDepth</h2>
 
@@ -127,6 +160,30 @@ Properties</h2></td></tr>
 </div><div class="memdoc">
 
 <p>The default value of MaxDepth. </p>
+
+</div>
+</div>
+<a id="aae2b1003ff9acf85d79cb85134358624" name="aae2b1003ff9acf85d79cb85134358624"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aae2b1003ff9acf85d79cb85134358624">&#9670;&#160;</a></span>MaxAddedTableCellsLimit</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const int Html2Markdown.ConverterOptions.MaxAddedTableCellsLimit = 100_000</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The highest value that MaxAddedTableCells accepts. </p>
 
 </div>
 </div>
@@ -153,6 +210,31 @@ Properties</h2></td></tr>
 
 <p>Gets or sets a value indicating whether HTML tables are converted to GitHub-Flavoured Markdown tables. </p>
 <p>The default value is <code>false</code>, which preserves tables as raw HTML. </p>
+
+</div>
+</div>
+<a id="a56567e5d1e4a213e1209a7282c0d7e4a" name="a56567e5d1e4a213e1209a7282c0d7e4a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a56567e5d1e4a213e1209a7282c0d7e4a">&#9670;&#160;</a></span>MaxAddedTableCells</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int Html2Markdown.ConverterOptions.MaxAddedTableCells = <a class="el" href="class_html2_markdown_1_1_converter_options.html#a0c7a0df1b41dba066bc5b49612e444b4">DefaultMaxAddedTableCells</a></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">get</span><span class="mlabel">set</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Gets or sets the maximum number of cells, beyond those in the HTML, that one conversion may add to its tables. </p>
+<p>The default value is DefaultMaxAddedTableCells. Cells are added for spans, and for rows that are shorter than the widest one. The allowance is shared by all the tables in a conversion, and a table that needs more than remains of it is kept as raw HTML. This protects the host process from running out of memory when converting untrusted input, so raising the value increases the memory that such input can use. The value must be between zero, which only converts tables that need no added cells, and MaxAddedTableCellsLimit. It applies wherever tables are converted to Markdown, whether that is enabled with ConvertTables or by adding a Renderers.MarkdownTableTagRenderer to TagRenderers. </p>
 
 </div>
 </div>

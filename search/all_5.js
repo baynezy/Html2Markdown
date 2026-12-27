@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['globalusings_2ecs_0',['GlobalUsings.cs',['../_global_usings_8cs.html',1,'']]]
+  ['formattingtagscanner_2ecs_0',['FormattingTagScanner.cs',['../_formatting_tag_scanner_8cs.html',1,'']]]
 ];

@@ -108,7 +108,7 @@ Properties</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>The exception that is thrown when the HTML being converted is nested more deeply than the converter allows. </p>
-<p>The maximum nesting depth is configured with ConverterOptions.MaxDepth. This exception is also thrown when the current thread does not have enough stack space left to continue converting the document. </p>
+<p>The maximum nesting depth is configured with ConverterOptions.MaxDepth. This exception is also thrown when the current thread does not have enough stack space left to continue converting the document, when nested content, such as blockquotes with many lines or lists with many items, would produce too much text to convert safely, and when the HTML describes too many elements to parse safely, for example because formatting tags are not closed. </p>
 </div><h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a97f4e267100075d978f638d44352d60c" name="a97f4e267100075d978f638d44352d60c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a97f4e267100075d978f638d44352d60c">&#9670;&#160;</a></span>HtmlNestingTooDeepException() <span class="overload">[1/2]</span></h2>
