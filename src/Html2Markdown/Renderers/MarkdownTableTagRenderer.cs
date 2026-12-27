@@ -10,8 +10,12 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
     /// <inheritdoc/>
     public string TagName => "table";
 
+    // A blockquote can render the same table several times, which must only count once towards the added cells.
     /// <inheritdoc/>
-    public string Render(IElement element, HtmlTagRenderingContext context)
+    public string Render(IElement element, HtmlTagRenderingContext context) =>
+        context.RenderOnce(element, () => RenderTable(element, context));
+
+    private static string RenderTable(IElement element, HtmlTagRenderingContext context)
     {
         var rows = GetOwnRows(element);
         return rows.Count switch
@@ -23,13 +27,8 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
 
     private static string RenderRows(IElement element, HtmlTagRenderingContext context, List<IElement> rows)
     {
-        var header = FindHeader(rows);
-        var renderedRows = Enumerable.Range(0, rows.Count + GetSyntheticHeaderRowCount(header))
-            .Select(_ => new List<string?>())
-            .ToList();
-        var alignments = new List<string>();
-
-        foreach (var (row, rowIndex) in rows.Select((row, index) => (row, index)))
+        var sourceRows = new List<List<TableCell>>(rows.Count);
+        foreach (var row in rows)
         {
             var cells = row.Children
                 .Where(cell => cell.LocalName is "th" or "td")
@@ -40,14 +39,37 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
                 return element.OuterHtml;
             }
 
-            AddRow(
-                renderedRows,
-                cells.Select(cell => cell!)
-                    .ToList(),
-                alignments,
-                rowIndex + (header is null ? 1 : 0),
-                row == header || (header is null && row == rows[0]));
+            sourceRows.Add([.. cells.Select(cell => cell!)]);
         }
+
+        var header = FindHeader(rows);
+        var syntheticHeaderRowCount = GetSyntheticHeaderRowCount(header);
+        var expansion = new TableExpansion(
+            rows.Count,
+            sourceRows.Sum(cells => cells.Count),
+            context.RemainingAddedTableCells);
+        var renderedRows = Enumerable.Range(0, rows.Count + syntheticHeaderRowCount)
+            .Select(_ => new List<string?>())
+            .ToList();
+        var alignments = new List<string>();
+
+        foreach (var (row, rowIndex) in rows.Select((row, index) => (row, index)))
+        {
+            var isWithinLimit = TryAddRow(
+                renderedRows,
+                sourceRows[rowIndex],
+                alignments,
+                expansion,
+                rowIndex,
+                syntheticHeaderRowCount,
+                row == header || (header is null && row == rows[0]));
+            if (!isWithinLimit)
+            {
+                return element.OuterHtml;
+            }
+        }
+
+        context.UseAddedTableCells(expansion.AddedCells);
 
         var columnCount = renderedRows.Max(row => row.Count);
         if (columnCount == 0)
@@ -93,16 +115,26 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
             element.GetAttribute("align") ?? Empty);
     }
 
-    private static void AddRow(
+    private static bool TryAddRow(
         List<List<string?>> rows,
-        IReadOnlyCollection<TableCell> cells,
+        List<TableCell> cells,
         List<string> alignments,
-        int rowIndex,
+        TableExpansion expansion,
+        int sourceRowIndex,
+        int syntheticHeaderRowCount,
         bool collectAlignments)
     {
+        var rowIndex = sourceRowIndex + syntheticHeaderRowCount;
+        var columnIndex = 0;
         foreach (var cell in cells)
         {
-            var columnIndex = FindAvailableColumnIndex(rows[rowIndex]);
+            columnIndex = FindAvailableColumnIndex(rows[rowIndex], columnIndex);
+
+            // This must come before the cell is added, as adding it is what uses the memory.
+            if (!expansion.TryExpand(cell, sourceRowIndex, columnIndex))
+            {
+                return false;
+            }
 
             SetCell(rows, rowIndex, columnIndex, cell.Content);
             if (collectAlignments)
@@ -122,7 +154,11 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
                 }
             }
 
+            // Everything up to the end of the span is now filled, so the next search does not repeat it.
+            columnIndex += cell.ColumnSpan;
         }
+
+        return true;
     }
 
     private static string? RenderCaption(IElement table, HtmlTagRenderingContext context)
@@ -199,14 +235,39 @@ public sealed class MarkdownTableTagRenderer : IHtmlTagRenderer
             .Concat(rows.Where(row => row.Children.Any(cell => cell.LocalName == "th")))
             .FirstOrDefault();
 
-    private static int FindAvailableColumnIndex(List<string?> cells)
+    private static int FindAvailableColumnIndex(List<string?> cells, int startIndex)
     {
-        return cells.TakeWhile(cell => cell is not null)
-            .Count();
+        var index = cells.FindIndex(startIndex, cell => cell is null);
+
+        return index == -1 ? cells.Count : index;
     }
 
     private static int GetSyntheticHeaderRowCount(IElement? header) =>
         header is null ? 1 : 0;
 
     private sealed record TableCell(string Content, int ColumnSpan, int RowSpan, string Alignment);
+
+    /// <summary>
+    /// Tracks how many cells a table needs beyond those in the HTML. The synthetic header row is not counted, as it adds
+    /// no more than one row.
+    /// </summary>
+    private sealed class TableExpansion(long rowCount, long sourceCellCount, long maximumAddedCells)
+    {
+        private long _rowCount = rowCount;
+        private long _columnCount;
+        private long _coveredCells;
+
+        // The size of the grid accounts for spans, padding, and the gaps before a cell that spans rows. Overlapping spans
+        // take time without enlarging the grid, so the cells that spans cover are limited as well.
+        internal long AddedCells => Math.Max(_rowCount * _columnCount - sourceCellCount, _coveredCells);
+
+        internal bool TryExpand(TableCell cell, int rowIndex, int columnIndex)
+        {
+            _rowCount = Math.Max(_rowCount, (long) rowIndex + cell.RowSpan);
+            _columnCount = Math.Max(_columnCount, (long) columnIndex + cell.ColumnSpan);
+            _coveredCells += (long) cell.ColumnSpan * cell.RowSpan - 1;
+
+            return AddedCells <= maximumAddedCells;
+        }
+    }
 }

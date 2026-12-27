@@ -19,6 +19,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Allow the test AppHost to build with Aspire 17 by enabling its required CLI bundle.
 
+## [9.0.3.48] - 2026-12-27
+
+### Security
+
+- Fixed unbounded memory use when converting tables with large `colspan` or `rowspan` values, or with rows of very uneven
+  length, which let a table of about 50 bytes exhaust the memory of the host process when `ConverterOptions.ConvertTables`
+  is enabled. One conversion now adds at most 10,000 cells that are not in the HTML, and a table that needs more is kept
+  as raw HTML. Rows with many cells no longer take quadratic time to convert (GHSA-4rxv-84vr-v56q). Thanks to Ief
+  (@iefken) for reporting.
+
+### Fixed
+
+- Allow the test AppHost to build with Aspire 17 by enabling its required CLI bundle.
+
 ## [9.0.2.46] - 2026-12-27
 
 ### Security
@@ -681,7 +695,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.0.1] - 2013-07-04
 
-[unreleased]: https://github.com/baynezy/Html2Markdown/compare/9.0.2.46...HEAD
+[unreleased]: https://github.com/baynezy/Html2Markdown/compare/9.0.3.48...HEAD
+[9.0.3.48]: https://github.com/baynezy/Html2Markdown/compare/9.0.2.46...9.0.3.48
 [9.0.2.46]: https://github.com/baynezy/Html2Markdown/compare/9.0.1.44...9.0.2.46
 [9.0.1.44]: https://github.com/baynezy/Html2Markdown/compare/9.0.0.26...9.0.1.44
 [9.0.0.26]: https://github.com/baynezy/Html2Markdown/compare/8.1.6.25...9.0.0.26
