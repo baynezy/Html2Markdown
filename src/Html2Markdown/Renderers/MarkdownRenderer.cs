@@ -14,7 +14,9 @@ internal sealed class MarkdownRenderer
 
     private readonly IReadOnlyDictionary<string, IHtmlTagRenderer> _tagRenderers;
     private readonly int _maxDepth;
+    private readonly Dictionary<(IElement Element, ConversionContext Context), RenderedElement> _renderedElements = [];
     private int _depth;
+    private int _peakDepth;
 
     internal MarkdownRenderer(IEnumerable<IHtmlTagRenderer> customTagRenderers, bool convertTables, int maxDepth)
     {
@@ -92,8 +94,43 @@ internal sealed class MarkdownRenderer
 
         RuntimeHelpers.EnsureSufficientExecutionStack();
         _depth++;
+        _peakDepth = Math.Max(_peakDepth, _depth);
 
         return new NestingScope(this);
+    }
+
+    /// <summary>
+    /// Renders an element with the supplied delegate, or reuses the result when the element has already been rendered in
+    /// an equal context. Renderers that need the same content more than once use this to stop the work from multiplying
+    /// with every level of nesting.
+    /// </summary>
+    /// <remarks>
+    /// The same element can be reached at different depths, so the result is only reused when its descendants still fit
+    /// within the maximum depth. Otherwise it is rendered again, and fails where it would have failed without the reuse.
+    /// </remarks>
+    internal string RenderOnce(IElement element, ConversionContext context, Func<string> render)
+    {
+        var key = (element, context);
+        if (_renderedElements.TryGetValue(key, out var rendered) && _depth + rendered.Height <= _maxDepth)
+        {
+            _peakDepth = Math.Max(_peakDepth, _depth + rendered.Height);
+
+            return rendered.Markdown;
+        }
+
+        var outerPeakDepth = _peakDepth;
+        _peakDepth = _depth;
+        try
+        {
+            var markdown = render();
+            _renderedElements[key] = new RenderedElement(markdown, _peakDepth - _depth);
+
+            return markdown;
+        }
+        finally
+        {
+            _peakDepth = Math.Max(outerPeakDepth, _peakDepth);
+        }
     }
 
     private string RenderElement(IElement element, ConversionContext context)
@@ -106,6 +143,9 @@ internal sealed class MarkdownRenderer
             ? renderer.Render(element, new HtmlTagRenderingContext(this, context))
             : RenderChildren(element, context);
     }
+
+    // Height is the number of levels that rendering descended below the element.
+    private readonly record struct RenderedElement(string Markdown, int Height);
 
     internal readonly ref struct NestingScope
     {
