@@ -95,6 +95,24 @@ public class ListRendererTests
             .Be($"*   Level 1{Environment.NewLine}{Environment.NewLine}        *   Level 3");
     }
 
+    [Theory]
+    [InlineData("ul", "*   ")]
+    [InlineData("ol", "1.  ")]
+    public void Convert_WhenListsAreNested_ThenIndentsEachLevel(string tag, string prefix)
+    {
+        // arrange
+        Converter converter = new();
+        var html = $"<{tag}><li>One<{tag}><li>Two<{tag}><li>Three</li></{tag}></li></{tag}></li></{tag}>";
+
+        // act
+        var markdown = converter.Convert(html);
+
+        // assert
+        markdown.Should()
+            .Be($"{prefix}One{Environment.NewLine}{Environment.NewLine}    {prefix}Two" +
+                $"{Environment.NewLine}{Environment.NewLine}        {prefix}Three");
+    }
+
     [Fact]
     public void Convert_WhenListContainsAnItemWithOnlyEmptyNestedListInTheMiddle_ThenDoesNotInsertBlankLine()
     {
