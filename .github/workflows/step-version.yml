@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5
       - name: Get Version
         id: get-version
-        uses: Afterlife-Guide/SemVer.Action@c6529378a525c8e9ef5d97665cb49122a20c276e # 1.3.12.29
+        uses: Afterlife-Guide/SemVer.Action@482eaa176e619f79655f0f29b5bde6b460e7861f # 1.4.0.30
         with:
           path: 'semver.json'
       - id: set-version
