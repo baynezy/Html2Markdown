@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.1.1.28] - 2026-12-28
+
 ### Security
 
 - Upgraded AngleSharp from 1.11.3 to 1.11.4, which fixes a stack overflow that crashed the process when the HTML repeated
@@ -733,7 +735,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.0.1] - 2013-07-04
 
-[unreleased]: https://github.com/baynezy/Html2Markdown/compare/9.1.0.27...HEAD
+[unreleased]: https://github.com/baynezy/Html2Markdown/compare/9.1.1.28...HEAD
+[9.1.1.28]: https://github.com/baynezy/Html2Markdown/compare/9.1.0.27...9.1.1.28
 [9.1.0.27]: https://github.com/baynezy/Html2Markdown/compare/9.0.3.48...9.1.0.27
 [9.0.3.48]: https://github.com/baynezy/Html2Markdown/compare/9.0.2.46...9.0.3.48
 [9.0.2.46]: https://github.com/baynezy/Html2Markdown/compare/9.0.1.44...9.0.2.46
