@@ -1,8 +1,12 @@
 using System;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using AngleSharp.Dom;
+using AngleSharp.Html.Parser;
+using AngleSharp.Html.Parser.Tokens;
+using AngleSharp.Text;
 
 namespace Html2Markdown.Test;
 
@@ -464,7 +468,7 @@ public class NestingDepthTests
     [InlineData("<PRE>", 3000)]
     [InlineData("<pre><listing>", 1500)]
     [InlineData("<pre>", AttackDepth)]
-    public void Convert_WhenAdjacentPreformattedTagsWouldOverflowTheParser_ThenThrowsHtmlNestingTooDeepException(
+    public void Convert_WhenAdjacentPreformattedTagsExceedDefaultMaxDepth_ThenThrowsHtmlNestingTooDeepException(
         string level, int repetitions)
     {
         // arrange
@@ -626,25 +630,51 @@ public class NestingDepthTests
     }
 
     [Fact]
-    public void Convert_WhenParserRunsOutOfStackBeforeMaxDepth_ThenThrowsHtmlNestingTooDeepException()
+    public void Convert_WhenAdjacentPreTagsAreWithinMaxDepthOnASmallStack_ThenConverts()
     {
         // arrange
         Converter converter = new(options => options.MaxDepth = int.MaxValue);
         var html = string.Concat(Enumerable.Repeat("<pre>", AttackDepth)) + "x";
+        var markdown = string.Empty;
 
         // act
-        var caught = ConvertOnSmallStack(converter, html);
+        var caught = CatchOnSmallStack(() => markdown = converter.Convert(html));
 
         // assert
         caught.Should()
+            .BeNull();
+        markdown.Should()
+            .Be("x");
+    }
+
+    // AngleSharp no longer recurses per token, so no HTML reaches this check and it has to be called directly.
+    [Fact]
+    public void OnToken_WhenStackSpaceIsInsufficient_ThenThrowsHtmlNestingTooDeepException()
+    {
+        // arrange
+        const int maxDepth = 10;
+        HtmlToken token = new(HtmlTokenType.Character, TextPosition.Empty, "x");
+
+        // act
+        var caught = CatchOnSmallStack(() =>
+        {
+            ParserNestingGuard.Begin(maxDepth, ParserNestingGuard.MinAllocationLimit);
+            RunWithInsufficientStack(() => ParserNestingGuard.OnToken(token, default));
+        });
+
+        // assert
+        var exception = caught.Should()
             .BeOfType<HtmlNestingTooDeepException>()
-            .Which.InnerException.Should()
+            .Subject;
+        exception.MaxDepth.Should()
+            .Be(maxDepth);
+        exception.InnerException.Should()
             .BeOfType<InsufficientExecutionStackException>();
     }
 
     // Patterns that exercise AngleSharp's insertion-mode reprocessing, foster parenting, foreign content, raw text and
-    // adoption agency paths. The audit for #909 found that only adjacent <pre>/<listing> start tags make the parser
-    // recurse per token, so these must parse on a small stack without the guard.
+    // adoption agency paths. The parser must not recurse per token, so these must parse on a small stack without the
+    // guard. Before AngleSharp 1.11.4, repeating </> overflowed the stack in the tokenizer.
     [Theory]
     [InlineData("<table><tr><td>")]
     [InlineData("<table><caption>")]
@@ -664,6 +694,7 @@ public class NestingDepthTests
     [InlineData("<nobr><nobr>")]
     [InlineData("</p>")]
     [InlineData("</br>")]
+    [InlineData("</>")]
     public void Convert_WhenOtherTagPatternsAreRepeatedOnASmallStack_ThenTheParserDoesNotOverflow(string pattern)
     {
         // arrange
@@ -676,6 +707,25 @@ public class NestingDepthTests
         // assert
         (caught is null or HtmlNestingTooDeepException).Should()
             .BeTrue("the input may only exceed the renderer's depth limit, but threw {0}", caught);
+    }
+
+    // Before AngleSharp 1.11.4, every --! in a comment made the tokenizer recurse.
+    [Fact]
+    public void Convert_WhenCommentRepeatsIncorrectEndOnASmallStack_ThenTheParserDoesNotOverflow()
+    {
+        // arrange
+        Converter converter = new();
+        var html = $"<!--{string.Concat(Enumerable.Repeat("--!", 20_000))}-->x";
+        var markdown = string.Empty;
+
+        // act
+        var caught = CatchOnSmallStack(() => markdown = converter.Convert(html));
+
+        // assert
+        caught.Should()
+            .BeNull();
+        markdown.Should()
+            .Be("x");
     }
 
     [Fact]
@@ -1058,14 +1108,17 @@ public class NestingDepthTests
     private static string NestBlockquotesInsideParagraphs(int levels, string content) =>
         string.Concat(Enumerable.Repeat("<blockquote><p><object>", levels)) + content;
 
-    private static Exception? ConvertOnSmallStack(Converter converter, string html)
+    private static Exception? ConvertOnSmallStack(Converter converter, string html) =>
+        CatchOnSmallStack(() => converter.Convert(html));
+
+    private static Exception? CatchOnSmallStack(Action action)
     {
         Exception? caught = null;
         var thread = new Thread(() =>
         {
             try
             {
-                converter.Convert(html);
+                action();
             }
             catch (Exception exception)
             {
@@ -1076,6 +1129,22 @@ public class NestingDepthTests
         thread.Join();
 
         return caught;
+    }
+
+    private static void RunWithInsufficientStack(Action action)
+    {
+        // Uses up stack space, and keeps the compiler from turning the recursion into a loop.
+        Span<byte> padding = stackalloc byte[1024];
+        padding.Fill(1);
+
+        if (RuntimeHelpers.TryEnsureSufficientExecutionStack())
+        {
+            RunWithInsufficientStack(action);
+        }
+        else
+        {
+            action();
+        }
     }
 
     private sealed class GuardedTagRenderer : IHtmlTagRenderer
