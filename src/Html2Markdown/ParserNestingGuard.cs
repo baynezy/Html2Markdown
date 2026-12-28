@@ -6,21 +6,21 @@ using AngleSharp.Text;
 namespace Html2Markdown;
 
 /// <summary>
-/// Stops the HTML parser from overflowing the stack or allocating too much memory on malicious input.
+/// Limits adjacent preformatted tags and the memory that the HTML parser allocates on malicious input.
 /// </summary>
 /// <remarks>
-/// After a <c>&lt;pre&gt;</c> or <c>&lt;listing&gt;</c> start tag, AngleSharp reads the next token and dispatches it
-/// recursively (<c>HtmlDomBuilder.PreventNewLine</c>), so a run of directly adjacent <c>&lt;pre&gt;</c> or
-/// <c>&lt;listing&gt;</c> start tags grows the stack with every tag and crashes the process before the renderer runs.
-/// The parser invokes <see cref="OnToken"/> for every token before dispatching it, including within that recursion,
-/// so throwing from here unwinds the parse safely. The state is thread-static because the parser is shared and
-/// parses synchronously on the calling thread.
+/// Before version 1.11.4, AngleSharp dispatched the token after a <c>&lt;pre&gt;</c> or <c>&lt;listing&gt;</c> start tag
+/// recursively, so a run of directly adjacent start tags could overflow the stack and crash the process. AngleSharp now
+/// handles these tokens in its parsing loop, but the guard still applies <see cref="ConverterOptions.MaxDepth"/> to such
+/// runs, because the renderer does not count nested <c>&lt;pre&gt;</c> elements towards the depth. It also still checks
+/// the remaining stack space, as a safeguard in case the parser becomes recursive again.
 /// <para>
-/// An audit of AngleSharp 1.11.1 (#909) found that <c>PreventNewLine</c> is the only place where the tree builder
-/// reads a further token while dispatching one, and that only <c>&lt;pre&gt;</c> and <c>&lt;listing&gt;</c> can chain
-/// it (a <c>&lt;textarea&gt;</c> switches the tokenizer to RCDATA, so its next token cannot be another start tag).
-/// Every other reprocessing path re-dispatches the same token a bounded number of times, which is why the guard
-/// only watches these two tags. Repeat the audit when upgrading AngleSharp.
+/// The parser invokes <see cref="OnToken"/> for every token before dispatching it, so throwing from here stops the parse
+/// safely. The state is thread-static because the parser is shared and parses synchronously on the calling thread.
+/// </para>
+/// <para>
+/// In AngleSharp 1.11.4 the tree builder only reads tokens in its parsing loops, never while dispatching one. Check that
+/// this is still the case when upgrading AngleSharp.
 /// </para>
 /// <para>
 /// The parser also reopens formatting tags that are not closed, such as <c>&lt;b&gt;</c>, in every later paragraph, so
@@ -32,7 +32,7 @@ namespace Html2Markdown;
 internal static class ParserNestingGuard
 {
     /// <summary>
-    /// The longest run of adjacent tags that is always safe to parse without the guard, even on small thread stacks.
+    /// The longest run of adjacent tags that is parsed without the guard, unless the configured depth is lower.
     /// </summary>
     internal const int UnguardedTagLimit = 32;
 
@@ -52,8 +52,9 @@ internal static class ParserNestingGuard
 
     /// <summary>
     /// Determines whether the HTML could contain a run of adjacent <c>&lt;pre&gt;</c> or <c>&lt;listing&gt;</c> start
-    /// tags that is either unsafe to parse or longer than <paramref name="maxDepth"/>, or formatting tags that the parser
-    /// has to reopen. Watching every token has a measurable cost, so the guard is only used for input that needs it.
+    /// tags that is longer than <paramref name="maxDepth"/> or <see cref="UnguardedTagLimit"/>, or formatting tags that
+    /// the parser has to reopen. Watching every token has a measurable cost, so the guard is only used for input that
+    /// needs it.
     /// </summary>
     internal static bool IsRequired(string html, int maxDepth)
     {

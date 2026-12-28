@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Upgraded AngleSharp from 1.11.3 to 1.11.4, which fixes a stack overflow that crashed the process when the HTML repeated
+  `</>`, or `--!` in a comment, many times.
+
+### Changed
+
+- AngleSharp 1.11.4 follows newer parsing rules, which changes the Markdown for some HTML: links, paragraphs and
+  horizontal rules inside a `<select>` are kept along with the options after them, `<search>` starts a new block, and
+  `<isindex>` no longer adds a prompt and horizontal rules.
+- Adjacent `<pre>` tags no longer use up the stack while parsing, so with a high `ConverterOptions.MaxDepth` they are
+  converted instead of throwing an `HtmlNestingTooDeepException`. The default options still reject more than 1,000.
+
 ## [9.1.0.27] - 2026-12-27
 
 ### Added
